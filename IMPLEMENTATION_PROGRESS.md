@@ -40,6 +40,6 @@
     *   Initialize the FastAPI project structure. 
     *   Set up the development environment with necessary dependencies (FastAPI, Uvicorn, Supabase Python client). 
     *   Create basic API routes for frontend integration.
-*   **Hasunu (Backend / Logic):** 
-    *   Begin drafting the core Python algorithms for the 'Dispatcher and Watchdog' services. 
-    *   Design the fail-safe mechanisms for detecting when a robot drops off the mesh network.
+*   **Hasunu ( Pydantic Data Models):** 
+    *   Define the Pydantic data models (JSON schemas) for Task uploads  
+    *   Telemetry data so the frontend and hardware teams know exactly what data format to send. 
