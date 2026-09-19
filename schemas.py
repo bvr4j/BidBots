@@ -1,0 +1,52 @@
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Optional
+from uuid import UUID, uuid4
+from pydantic import BaseModel, Field
+
+class RobotStatus(str, Enum):
+    """Matches the 'status' text in the fleet_status table"""
+    IDLE = "Idle"
+    MOVING = "Moving"
+    AUCTIONING = "Auctioning"
+    DEAD = "Dead"
+    MAINTENANCE = "Maintenance"
+
+class TaskStatus(str, Enum):
+    """Matches the 'status' text in the tasks table"""
+    PENDING = "Pending"
+    AUCTIONING = "Auctioning"
+    ASSIGNED = "Assigned"
+    COMPLETED = "Completed"
+
+class TaskUpload(BaseModel):
+    """
+    Validates data coming from the Warehouse Manager's frontend.
+    this single upload payload 
+    provides the exact fields  tables.
+    """
+    tracking_number: str = Field(..., description="Matches packages.tracking_number")
+    weight_kg: float = Field(..., gt=0.0, description="Matches packages.weight_kg")
+    priority_level: int = Field(default=1, description="Matches packages.priority_level")
+    
+    warehouse_id: Optional[UUID] = Field(default=None, description="Matches tasks.warehouse_id")
+    pickup_x: float = Field(..., description="Matches tasks.pickup_x")
+    pickup_y: float = Field(..., description="Matches tasks.pickup_y")
+    dropoff_x: float = Field(..., description="Matches tasks.dropoff_x")
+    dropoff_y: float = Field(..., description="Matches tasks.dropoff_y")
+
+class TelemetryData(BaseModel):
+    """
+    Validates live hardware updates 
+    
+    """
+    robot_id: str = Field(..., description="Matches fleet_status.robot_id")
+    warehouse_id: Optional[UUID] = Field(default=None, description="Matches fleet_status.warehouse_id")
+    battery_level: int = Field(..., ge=0, le=100, description="Matches fleet_status.battery_level (int4)")
+    current_x: float = Field(..., description="Matches fleet_status.current_x")
+    current_y: float = Field(..., description="Matches fleet_status.current_y")
+    status: RobotStatus = Field(default=RobotStatus.IDLE, description="Matches fleet_status.status")
+    last_ping: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc), 
+        description="Matches fleet_status.last_ping"
+    )

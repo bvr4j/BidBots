@@ -19,7 +19,7 @@
 
 ### Hardware (Prem)
 *   **Status:** Not Started
-*   **Notes:** Awaiting Raspberry Pi 4 and ESP32 environment configuration.
+*   **Notes:** Awaiting Raspberry Pi 5 and ESP32 environment configuration.
 
 ## Blockers
 *   None at the moment. All teams are in the initial setup phase.
@@ -31,7 +31,7 @@
     *   Install and configure the Supabase client for authentication.
     *   Create the foundational layout and routing for the role-based dashboards (Warehouse Manager, Regional Manager, Floor Worker).
 *   **Prem (Hardware):**
-    *   Flash the Raspberry Pi 4 with a compatible OS (like Ubuntu) and install ROS 2.
+    *   Flash the Raspberry Pi 5 with a compatible OS (like Ubuntu) and install ROS 2.
     *   Set up the development environment for the ESP32 (e.g., PlatformIO) and install micro-ROS.
     *   Begin testing basic ESP-NOW communication.
 *   **Tanish (Backend / DB): [Completed]**
@@ -45,6 +45,6 @@
     *   ~~Create Supabase Python client integration using environment variables (`backend/supabase_client.py`).~~
     *   ~~Add safe configuration template (`backend/.env.example`) and update `.gitignore`.~~
     *   ~~Complete local verification (Uvicorn startup, Supabase client initialization, missing-credentials behavior, TestClient assertions, and live HTTP requests).~~
-*   **Hasunu ( Pydantic Data Models):**
-    *   Define the Pydantic data models (JSON schemas) for Task uploads
-    *   Telemetry data so the frontend and hardware teams know exactly what data format to send.
+*   **Hasunu ( Pydantic Data Models):[completed😂]**
+    * ~~Define the Pydantic data models (JSON schemas) for Task uploads.~~
+    * ~~Telemetry data so the frontend and hardware teams know exactly what data format to send.~~
