@@ -31,7 +31,7 @@
     *   Install and configure the Supabase client for authentication.
     *   Create the foundational layout and routing for the role-based dashboards (Warehouse Manager, Regional Manager, Floor Worker).
 *   **Prem (Hardware):**
-    *   Flash the Raspberry Pi 4 with a compatible OS (like Ubuntu) and install ROS 2.
+    *   Flash the Raspberry Pi 5 with a compatible OS (like Ubuntu) and install ROS 2.
     *   Set up the development environment for the ESP32 (e.g., PlatformIO) and install micro-ROS.
     *   Begin testing basic ESP-NOW communication.
 *   **Tanish (Backend / DB): [Completed]**
