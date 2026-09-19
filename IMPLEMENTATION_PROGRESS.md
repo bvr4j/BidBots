@@ -46,5 +46,5 @@
     *   ~~Add safe configuration template (`backend/.env.example`) and update `.gitignore`.~~
     *   ~~Complete local verification (Uvicorn startup, Supabase client initialization, missing-credentials behavior, TestClient assertions, and live HTTP requests).~~
 *   **Hasunu ( Pydantic Data Models):**
-    * [x]Define the Pydantic data models (JSON schemas) for Task uploads
-    * [x]Telemetry data so the frontend and hardware teams know exactly what data format to send.
+    * ~~Define the Pydantic data models (JSON schemas) for Task uploads
+    * ~~Telemetry data so the frontend and hardware teams know exactly what data format to send.
