@@ -23,7 +23,7 @@ class TaskUpload(BaseModel):
     """
     Validates data coming from the Warehouse Manager's frontend.
     this single upload payload 
-    provides the exact fields Dev needs to populate BOTH tables.
+    provides the exact fields  tables.
     """
     tracking_number: str = Field(..., description="Matches packages.tracking_number")
     weight_kg: float = Field(..., gt=0.0, description="Matches packages.weight_kg")
