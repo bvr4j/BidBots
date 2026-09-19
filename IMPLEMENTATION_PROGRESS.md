@@ -19,7 +19,7 @@
 
 ### Hardware (Prem)
 *   **Status:** Not Started
-*   **Notes:** Awaiting Raspberry Pi 4 and ESP32 environment configuration.
+*   **Notes:** Awaiting Raspberry Pi 5 and ESP32 environment configuration.
 
 ## Blockers
 *   None at the moment. All teams are in the initial setup phase.
