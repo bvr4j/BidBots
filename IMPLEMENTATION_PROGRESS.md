@@ -16,7 +16,7 @@
 * **Objective:** Build the core REST endpoint (POST /upload-tasks).
 * **Requirements:** Enforce strict Pydantic model validation (TaskUpload), execute atomic batch insertions into the Supabase database for Excel uploads, and trigger the broadcaster function upon a successful insert.
 
-### Tanish (Database Engineering & State Integrity)
+### Tanish (Database Engineering & State Integrity) [COMPLETED]
 * **Objective:** Enforce strict engine-level constraints and state management.
 * **Requirements:** Verify the database schema strictly defaults the status column to 'pending' on all new inserts, preventing frontend data corruption. Ensure the tasks table is fully active in the supabase_realtime publication.
 
