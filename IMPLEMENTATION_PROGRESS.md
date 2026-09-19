@@ -11,9 +11,11 @@
 
 ### Backend (Dev, Hasunu, & Tanish)
 *   **Status:** In Progress
-*   **Notes:** 
+*   **Notes:**
     *   **Tanish:** Completed. Core database schema, automated triggers, and environment variables are live.
-    *   **Dev & Hasunu:** Not Started. Awaiting FastAPI initialization and logic drafting.
+    *   **Dev:** Completed. FastAPI foundation initialized, Supabase client connected via environment variables, health/root endpoints created, and local testing verified.
+    *   **Hasunu:** Not Started. Awaiting Pydantic data models for Task uploads and Telemetry.
+    *   **Security Notice:** `backend/.env` is an existing tracked file from earlier commit history (`238633c`) and requires team coordination for credential rotation and safe removal from Git tracking.
 
 ### Hardware (Prem)
 *   **Status:** Not Started
@@ -24,22 +26,25 @@
 
 ## Next Action Items
 
-*   **Akanksha & Ananya (Frontend):** 
-    *   Initialize the React.js + TypeScript project (e.g., using Vite). 
-    *   Install and configure the Supabase client for authentication. 
+*   **Akanksha & Ananya (Frontend):**
+    *   Initialize the React.js + TypeScript project (e.g., using Vite).
+    *   Install and configure the Supabase client for authentication.
     *   Create the foundational layout and routing for the role-based dashboards (Warehouse Manager, Regional Manager, Floor Worker).
-*   **Prem (Hardware):** 
-    *   Flash the Raspberry Pi 4 with a compatible OS (like Ubuntu) and install ROS 2. 
-    *   Set up the development environment for the ESP32 (e.g., PlatformIO) and install micro-ROS. 
+*   **Prem (Hardware):**
+    *   Flash the Raspberry Pi 4 with a compatible OS (like Ubuntu) and install ROS 2.
+    *   Set up the development environment for the ESP32 (e.g., PlatformIO) and install micro-ROS.
     *   Begin testing basic ESP-NOW communication.
-*   **Tanish (Backend / DB): [Completed]** 
-    *   ~~Create a new Supabase project.~~ 
-    *   ~~Draft the initial PostgreSQL schema (tables for robots, tasks, users, and roles).~~ 
+*   **Tanish (Backend / DB): [Completed]**
+    *   ~~Create a new Supabase project.~~
+    *   ~~Draft the initial PostgreSQL schema (tables for robots, tasks, users, and roles).~~
     *   ~~Configure Supabase Auth and enable the Realtime API for the telemetry/task tables.~~
-*   **Dev (Backend / API):** 
-    *   Initialize the FastAPI project structure. 
-    *   Set up the development environment with necessary dependencies (FastAPI, Uvicorn, Supabase Python client). 
-    *   Create basic API routes for frontend integration.
-*   **Hasunu ( Pydantic Data Models):** 
-    *   Define the Pydantic data models (JSON schemas) for Task uploads  
-    *   Telemetry data so the frontend and hardware teams know exactly what data format to send. 
+*   **Dev (Backend / API): [Completed]**
+    *   ~~Initialize the FastAPI project structure.~~
+    *   ~~Configure development dependencies (FastAPI, Uvicorn, Supabase Python client, python-dotenv).~~
+    *   ~~Create basic API routes for frontend integration (GET `/`, GET `/health`).~~
+    *   ~~Create Supabase Python client integration using environment variables (`backend/supabase_client.py`).~~
+    *   ~~Add safe configuration template (`backend/.env.example`) and update `.gitignore`.~~
+    *   ~~Complete local verification (Uvicorn startup, Supabase client initialization, missing-credentials behavior, TestClient assertions, and live HTTP requests).~~
+*   **Hasunu ( Pydantic Data Models):**
+    *   Define the Pydantic data models (JSON schemas) for Task uploads
+    *   Telemetry data so the frontend and hardware teams know exactly what data format to send.
