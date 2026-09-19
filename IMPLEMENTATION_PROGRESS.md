@@ -45,6 +45,6 @@
     *   ~~Create Supabase Python client integration using environment variables (`backend/supabase_client.py`).~~
     *   ~~Add safe configuration template (`backend/.env.example`) and update `.gitignore`.~~
     *   ~~Complete local verification (Uvicorn startup, Supabase client initialization, missing-credentials behavior, TestClient assertions, and live HTTP requests).~~
-*   **Hasunu ( Pydantic Data Models):**
-    * ~~Define the Pydantic data models (JSON schemas) for Task uploads
-    * ~~Telemetry data so the frontend and hardware teams know exactly what data format to send.
+*   **Hasunu ( Pydantic Data Models):[completed😂]**
+    * ~~Define the Pydantic data models (JSON schemas) for Task uploads.~~
+    * ~~Telemetry data so the frontend and hardware teams know exactly what data format to send.~~
