@@ -1,7 +1,11 @@
 from contextlib import asynccontextmanager
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+try:
+    from backend.broadcaster import manager, broadcast_new_tasks
+except ModuleNotFoundError:
+    from broadcaster import manager, broadcast_new_tasks
 try:
     from backend.supabase_client import get_supabase_client
 except ModuleNotFoundError:
@@ -31,6 +35,16 @@ app = FastAPI(
 @app.get("/")
 def root():
     return {"message": "BidBots API is running"}
+
+@app.websocket("/ws/gateway")
+async def websocket_gateway(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            # Keeps the connection alive waiting for Raspberry Pi messages
+            _ = await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
 
 
 @app.get("/health")
