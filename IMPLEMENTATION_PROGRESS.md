@@ -20,6 +20,6 @@
 * **Objective:** Enforce strict engine-level constraints and state management.
 * **Requirements:** Verify the database schema strictly defaults the status column to 'pending' on all new inserts, preventing frontend data corruption. Ensure the tasks table is fully active in the supabase_realtime publication.
 
-### Hasunu (Edge Dispatch Pipeline)
-* **Objective:** Build the outbound gateway notification pipeline.
-* **Requirements:** Implement a WebSocket endpoint (/ws/gateway) on the FastAPI server to maintain an active, low-latency connection with the Raspberry Pi. Write the broadcast_new_tasks() logic to instantly push JSON alerts to the edge the moment Dev's endpoint completes an insert.
+### Hasunu (Edge Dispatch Pipeline) [Completed]
+* ~~**Objective:** Build the outbound gateway notification pipeline.~~
+* ~~**Requirements:** Implement a WebSocket endpoint (/ws/gateway) on the FastAPI server to maintain an active, low-latency connection with the Raspberry Pi. Write the broadcast_new_tasks() logic to instantly push JSON alerts to the edge the moment Dev's endpoint completes an insert.~~
