@@ -27,7 +27,7 @@
    * Ensure the fleet_status and active tasks tables successfully push changes over WebSockets so the React dashboard can render the live Swarm Map without manual refreshing.
 
 ### Hasunu (Data Processing & Middleware) — [IN PROGRESS]
-* ~~**Objective:** Ensure incoming swarm data integrity.
-* ~~**Requirements:**
+* **Objective:** Ensure incoming swarm data integrity.
+* **Requirements:**
    * Write the middleware logic that intercepts, parses, and cleans up the raw telemetry data pinged from the robots.
    * Implement strict verification checks on task claims to ensure the data is mathematically valid before passing it to the database to be saved.
