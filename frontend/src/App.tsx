@@ -1,4 +1,16 @@
-export default function App() {
+import { useStore } from './store';
+import { LoginView } from './Pages/Login';
+
+export function App() {
+  const view = useStore((state) => state.view);
+  const setView = useStore((state) => state.setView);
+
+  // Show Login screen if current view is set to 'login'
+  if (view === 'login') {
+    return <LoginView />;
+  }
+
+  // Dashboard Layout (renders when logged in)
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex">
       {/* Sidebar Navigation */}
@@ -22,8 +34,16 @@ export default function App() {
             </button>
           </nav>
         </div>
-        <div className="text-xs text-zinc-500 border-t border-zinc-800 pt-4">
-          Swarm Mode: <span className="text-emerald-400 font-medium">Decentralized</span>
+        <div className="space-y-4">
+          <button
+            onClick={() => setView('login')}
+            className="w-full text-left px-3 py-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold transition-colors"
+          >
+            Logout to Login
+          </button>
+          <div className="text-xs text-zinc-500 border-t border-zinc-800 pt-4">
+            Swarm Mode: <span className="text-emerald-400 font-medium">Decentralized</span>
+          </div>
         </div>
       </aside>
 
@@ -56,5 +76,7 @@ export default function App() {
         </div>
       </main>
     </div>
-  )
+  );
 }
+
+export default App;
