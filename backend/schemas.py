@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 from uuid import UUID, uuid4
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
 
 class RobotStatus(str, Enum):
     """Matches the 'status' text in the fleet_status table"""
@@ -50,3 +52,29 @@ class TelemetryData(BaseModel):
         default_factory=lambda: datetime.now(timezone.utc), 
         description="Matches fleet_status.last_ping"
     )
+
+# SWARM TELEMETRY & AUCTION SCHEMAS
+
+class TelemetryPayload(BaseModel):
+    robot_id: str = Field(..., min_length=1, description="Unique hardware ID of the robot")
+    x: float = Field(..., description="X coordinate in arena meters")
+    y: float = Field(..., description="Y coordinate in arena meters")
+    heading: float = Field(..., ge=0.0, le=360.0, description="Orientation angle in degrees")
+    battery: float = Field(..., ge=0.0, le=100.0, description="Battery percentage")
+    status: str = Field(default="idle", description="Current operational state")
+    timestamp: Optional[str] = None
+
+class TaskClaimPayload(BaseModel):
+    task_id: int = Field(..., gt=0)
+    robot_id: str = Field(..., min_length=1)
+    bid_cost: float = Field(..., ge=0.0, description="Calculated cost from Contract Net Protocol")
+    distance_to_task: float = Field(..., ge=0.0)
+    battery_level: float = Field(..., ge=0.0, le=100.0)
+
+    @field_validator('bid_cost')
+    @classmethod
+    def validate_cost_math(cls, v: float, info) -> float:
+        # Prevents negative or NaN bid scores from hardware anomaly
+        if v != v:  # NaN check
+            raise ValueError("Bid cost cannot be NaN")
+        return round(v, 4)
