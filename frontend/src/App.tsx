@@ -1,6 +1,7 @@
 import { useStore } from './store';
 import { LoginView } from './Pages/Login';
 import { Logo } from './components/Logo';
+import { WarehouseMap } from './components/WarehouseMap';
 
 export function App() {
   const view = useStore((state) => state.view);
@@ -9,6 +10,26 @@ export function App() {
   // Show Login screen if current view is set to 'login'
   if (view === 'login') {
     return <LoginView />;
+  }
+
+  // Intercept the Worker
+  if (view === 'Worker') {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-blue-400 p-8 flex flex-col items-center justify-center">
+        <h1 className="text-xl mb-4">Worker Tablet UI (Connecting to Ananya's layout next)</h1>
+        <button onClick={() => setView('login')} className="p-2 bg-red-500/20 text-red-400 rounded">Logout</button>
+      </div>
+    );
+  }
+
+  // Intercept the Regional Manager
+  if (view === 'Regional') {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-amber-400 p-8 flex flex-col items-center justify-center">
+        <h1 className="text-xl mb-4">Regional Overview (Coming Soon)</h1>
+        <button onClick={() => setView('login')} className="p-2 bg-red-500/20 text-red-400 rounded">Logout</button>
+      </div>
+    );
   }
 
   // Dashboard Layout (renders when logged in)
@@ -35,7 +56,7 @@ export function App() {
         <div className="space-y-4">
           <button
             onClick={() => setView('login')}
-            className="w-full text-centre px-3 py-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold transition-colors"
+            className="w-full text-center px-3 py-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold transition-colors"
           >
             Logout
           </button>
@@ -61,11 +82,10 @@ export function App() {
           </div>
         </header>
 
-        {/* Dashboard Grid Container */}
+       {/* Dashboard Grid Container */}
         <div className="p-6 flex-1 grid grid-cols-3 gap-6">
           <div className="col-span-2 border border-zinc-800 bg-zinc-900/30 rounded-lg p-4 flex flex-col items-center justify-center text-zinc-500 border-dashed">
-            <p className="font-medium text-zinc-400">Warehouse Map Viewport</p>
-            <p className="text-sm">AMR positions and route rendering area</p>
+            <WarehouseMap />
           </div>
           <div className="border border-zinc-800 bg-zinc-900/30 rounded-lg p-4 flex flex-col items-center justify-center text-zinc-500 border-dashed">
             <p className="font-medium text-zinc-400">Live Bot Telemetry</p>

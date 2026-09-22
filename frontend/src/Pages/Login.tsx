@@ -9,9 +9,16 @@ export function LoginView() {
     const [password, setPassword] = useState('');
 
     // Defined first to fix the previous ordering error
-    const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
+   const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
         setRole(targetRole);
-        setView(targetRole === 'worker' ? 'floor' : targetRole === 'regional' ? 'dashboard' : 'dashboard');
+       
+        if (targetRole === 'worker') {
+            setView('Worker');
+        } else if (targetRole === 'regional') {
+            setView('Regional');
+        } else {
+            setView('Manager');
+        }
     };
 
     const handleLoginSubmit = (e: React.FormEvent) => {
