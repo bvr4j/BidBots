@@ -9,7 +9,6 @@ load_dotenv(dotenv_path=env_path)
 
 _client: Client | None = None
 
-
 def get_supabase_client() -> Client:
     """Return an initialized Supabase client singleton."""
     global _client
@@ -17,11 +16,12 @@ def get_supabase_client() -> Client:
         return _client
 
     url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_KEY")
+    # CHANGED: Use the Service Role Key to bypass RLS for backend writes!
+    key = os.getenv("SUPABASE_SERVICE_ROLE")
 
     if not url or not key:
         raise ValueError(
-            "SUPABASE_URL and SUPABASE_KEY environment variables are required."
+            "SUPABASE_URL and SUPABASE_SERVICE_ROLE environment variables are required."
         )
 
     _client = create_client(url, key)
