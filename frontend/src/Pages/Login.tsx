@@ -6,7 +6,7 @@ import { Logo } from '../components/Logo';
 export function LoginView() {
     const { setRole, setView } = useStore();
     const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('••••••••••••');
+    const [password, setPassword] = useState('');
 
     // Defined first to fix the previous ordering error
     const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
@@ -16,15 +16,15 @@ export function LoginView() {
 
     const handleLoginSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const val = username.trim().toLowerCase();
+        const val = username.trim().toUpperCase();
 
-        // Auto-route based on credential prefix (e.g. M_id, W_id, RM_id)
-        if (val.includes('rm') || val.includes('regional')) {
+        // Exact prefix checking for RMID, WID, and MID
+        if (val.startsWith('RMID')) {
             loginAs('regional');
-        } else if (val.includes('w') || val.includes('worker')) {
+        } else if (val.startsWith('WID')) {
             loginAs('worker');
         } else {
-            loginAs('manager');
+            loginAs('manager'); // Defaults to manager for MID or any other text
         }
     };
 

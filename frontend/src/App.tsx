@@ -1,5 +1,6 @@
 import { useStore } from './store';
 import { LoginView } from './Pages/Login';
+import { Logo } from './components/Logo';
 
 export function App() {
   const view = useStore((state) => state.view);
@@ -16,11 +17,8 @@ export function App() {
       {/* Sidebar Navigation */}
       <aside className="w-64 bg-zinc-900 border-r border-zinc-800 p-4 flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-8 h-8 rounded bg-emerald-500 flex items-center justify-center text-zinc-950 font-bold">
-              B
-            </div>
-            <h1 className="text-xl font-bold tracking-wider text-emerald-400">BidBots</h1>
+          <div className="mb-8">
+            <Logo size={40} showText={true} subtext="AMR MESH OS" />
           </div>
           <nav className="space-y-2">
             <button className="w-full text-left p-3 rounded bg-zinc-800 text-emerald-400 font-medium">
@@ -37,9 +35,9 @@ export function App() {
         <div className="space-y-4">
           <button
             onClick={() => setView('login')}
-            className="w-full text-left px-3 py-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold transition-colors"
+            className="w-full text-centre px-3 py-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold transition-colors"
           >
-            Logout to Login
+            Logout
           </button>
           <div className="text-xs text-zinc-500 border-t border-zinc-800 pt-4">
             Swarm Mode: <span className="text-emerald-400 font-medium">Decentralized</span>
