@@ -65,7 +65,7 @@ class TelemetryPayload(BaseModel):
     timestamp: Optional[str] = None
 
 class TaskClaimPayload(BaseModel):
-    task_id: int = Field(..., gt=0)
+    task_id: UUID = Field(..., description="Matches tasks.task_id (UUID)")
     robot_id: str = Field(..., min_length=1)
     bid_cost: float = Field(..., ge=0.0, description="Calculated cost from Contract Net Protocol")
     distance_to_task: float = Field(..., ge=0.0)

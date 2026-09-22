@@ -1,15 +1,26 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import logging
+import os
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi.middleware.cors import CORSMiddleware
 
 try:
     from backend.broadcaster import manager, broadcast_new_tasks
 except ModuleNotFoundError:
     from broadcaster import manager, broadcast_new_tasks
 try:
-    from backend.schemas import TaskUpload
+    from backend.schemas import TaskUpload, TelemetryPayload, TaskClaimPayload
 except ModuleNotFoundError:
-    from schemas import TaskUpload
+    from schemas import TaskUpload, TelemetryPayload, TaskClaimPayload
+try:
+    from backend.telemetry_processor import process_and_clean_telemetry
+except ModuleNotFoundError:
+    from telemetry_processor import process_and_clean_telemetry
+try:
+    from backend.claim_verifier import verify_and_lock_task_claim, verify_bid_math
+except ModuleNotFoundError:
+    from claim_verifier import verify_and_lock_task_claim, verify_bid_math
 try:
     from backend.supabase_client import get_supabase_client
 except ModuleNotFoundError:
@@ -33,6 +44,27 @@ app = FastAPI(
     description="Edge-AI fleet coordination API",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+# Configure CORS origins
+# Allow localhost for development, plus any deployed frontend origin specified via environment variable
+default_origins = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:3000",
+]
+frontend_origin = os.getenv("FRONTEND_ORIGIN")
+allowed_origins = list(default_origins)
+if frontend_origin:
+    allowed_origins.append(frontend_origin)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 
@@ -140,6 +172,183 @@ async def upload_tasks(tasks: list[TaskUpload]):
         "status": "success",
         "count": len(created_tasks),
         "tasks": created_tasks,
+    }
+
+
+@app.post("/telemetry", status_code=status.HTTP_200_OK)
+async def record_telemetry(payload: TelemetryPayload):
+    """
+    Receive live telemetry pings (X/Y coordinates, battery, heading) from active robots.
+    Sanitizes coordinate noise and clamps boundaries via telemetry middleware,
+    then updates the fleet_status table in Supabase.
+    """
+    try:
+        cleaned = process_and_clean_telemetry(payload.model_dump())
+    except ValueError as exc:
+        logger.warning(
+            "Telemetry boundary rejection for robot %s: %s", payload.robot_id, exc
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+    except Exception as exc:
+        logger.error("Unexpected error in telemetry processor: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid telemetry payload.",
+        )
+
+    try:
+        supabase = get_supabase_client()
+    except Exception as exc:
+        logger.error("Failed to acquire Supabase client: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database service unavailable.",
+        )
+
+    db_payload = {
+        "robot_id": cleaned["robot_id"],
+        "current_x": cleaned["x"],
+        "current_y": cleaned["y"],
+        "battery_level": int(round(cleaned["battery"])),
+        "status": cleaned["status"],
+        "last_ping": cleaned["last_ping"],
+    }
+
+    try:
+        supabase.table("fleet_status").upsert(
+            db_payload,
+            on_conflict="robot_id",
+        ).execute()
+    except Exception as exc:
+        logger.error(
+            "Failed to upsert fleet_status for robot %s: %s", payload.robot_id, exc
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to persist telemetry update.",
+        )
+
+    return {
+        "status": "success",
+        "message": "Telemetry updated successfully",
+        "telemetry": db_payload,
+    }
+
+
+@app.post("/task/claimed", status_code=status.HTTP_200_OK)
+async def claim_task(claim: TaskClaimPayload):
+    """
+    Handle incoming auction win claim when a robot successfully claims a task.
+    Verifies bid math and database state integrity (must be 'pending'),
+    then assigns the task to the robot.
+    """
+    try:
+        supabase = get_supabase_client()
+    except Exception as exc:
+        logger.error("Failed to acquire Supabase client: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database service unavailable.",
+        )
+
+    # 1. Pre-flight verification using Hasunu's verifier
+    if not verify_bid_math(claim):
+        logger.warning(
+            "Bid math verification failed for claim on task %s by robot %s",
+            claim.task_id,
+            claim.robot_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Bid cost failed mathematical verification.",
+        )
+
+    try:
+        is_valid_claim = await verify_and_lock_task_claim(supabase, claim)
+    except Exception as exc:
+        logger.error("Error executing verify_and_lock_task_claim: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database failure during claim verification.",
+        )
+
+    if not is_valid_claim:
+        try:
+            task_res = (
+                supabase.table("tasks")
+                .select("status")
+                .eq("task_id", str(claim.task_id))
+                .execute()
+            )
+        except Exception as exc:
+            logger.error("Error querying task status: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Database query failed.",
+            )
+
+        if not task_res.data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Task {claim.task_id} not found.",
+            )
+
+        current_status = task_res.data[0].get("status")
+        if current_status != "pending":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Task {claim.task_id} is already '{current_status}'.",
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Task claim verification failed.",
+        )
+
+    # 2. Update task assignment in Supabase
+    assigned_at = datetime.now(timezone.utc).isoformat()
+    update_payload = {
+        "status": "assigned",
+        "assigned_robot_id": claim.robot_id,
+        "assigned_at": assigned_at,
+    }
+
+    try:
+        update_res = (
+            supabase.table("tasks")
+            .update(update_payload)
+            .eq("task_id", str(claim.task_id))
+            .eq("status", "pending")
+            .execute()
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to update task assignment for task %s: %s",
+            claim.task_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to persist task claim assignment.",
+        )
+
+    if not update_res.data:
+        logger.warning(
+            "Task %s claim race condition detected during update.", claim.task_id
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {claim.task_id} was claimed concurrently by another robot.",
+        )
+
+    updated_task = update_res.data[0]
+    return {
+        "status": "success",
+        "message": f"Task {claim.task_id} successfully assigned to robot {claim.robot_id}.",
+        "task": updated_task,
     }
 
 

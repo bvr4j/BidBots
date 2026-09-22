@@ -38,7 +38,7 @@ async def verify_and_lock_task_claim(supabase_client, claim: TaskClaimPayload) -
     # Check Database State Integrity (Is it still 'pending'?)
     response = supabase_client.table("tasks") \
         .select("status") \
-        .eq("id", claim.task_id) \
+        .eq("task_id", str(claim.task_id)) \
         .execute()
 
     if not response.data:

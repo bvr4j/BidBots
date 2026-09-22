@@ -14,11 +14,14 @@
 
 ## Phase 3 Task Allocations
 
-### Dev (Backend API) — [IN PROGRESS]
+### Dev (Backend API) — [COMPLETED]
 * **Objective:** Build the telemetry and auction-resolution endpoints.
-* **Requirements:**
-   * Build the POST /telemetry endpoint to receive continuous live X/Y coordinates and battery status from the active robots.
-   * Build the POST /task/claimed endpoint to handle the incoming payloads when a robot successfully wins a router-free edge auction.
+* **Completed Work:**
+   * **`POST /telemetry`:** Built live robot coordinate ingestion endpoint; passes payloads through Hasunu's telemetry sanitization middleware, clamps boundaries, maps fields to `fleet_status` (`robot_id`, `current_x`, `current_y`, `battery_level`, `status`, `last_ping`), and performs upserts on `robot_id`.
+   * **`POST /task/claimed`:** Built task auction resolution endpoint; validates UUID `task_id`, runs mathematical bid cost proof via `verify_bid_math()`, performs pre-flight pending check via `verify_and_lock_task_claim()`, and atomically assigns the task in `tasks` with `assigned_robot_id` and `assigned_at`.
+   * **Schema & Query Integration:** Updated `TaskClaimPayload.task_id` to UUID in `backend/schemas.py` and updated `backend/claim_verifier.py` to query `.eq("task_id", str(claim.task_id))`.
+   * **CORS Middleware:** Added secure CORS middleware configuration supporting local development and `FRONTEND_ORIGIN` environment variable.
+   * **Automated Unit Tests:** Added `backend/test_phase3_endpoints.py` with 18 unit tests (100% mocked, zero DB mutation). All 27 backend tests passing.
 
 ### Tanish (Database Engineering & State Integrity) [COMPLETED]
 * **Objective:** Enable real-time frontend monitoring.
