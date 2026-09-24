@@ -5,7 +5,6 @@ import { WarehouseMap } from '../components/WarehouseMap';
 import { 
   Search, 
   Upload, 
-  AlertTriangle, 
   Plus, 
   ArrowRight,
   LayoutDashboard,
@@ -165,66 +164,56 @@ export function ManagerDashboard() {
               </div>
 
               {/* Right Column (fixed width) */}
-              <div className="w-96 flex flex-col bg-zinc-900/30 border border-zinc-800 rounded-lg overflow-hidden shrink-0">
+              <div className="w-[420px] flex flex-col bg-zinc-900/30 border border-zinc-800 rounded-lg overflow-hidden shrink-0">
                 <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/50 shrink-0">
-                  <h3 className="text-sm font-semibold text-zinc-300">FLEET DIAGNOSTICS</h3>
+                  <h3 className="text-sm font-semibold text-zinc-300 uppercase">Live Bot Telemetry</h3>
+                  <p className="text-xs text-zinc-500 mt-0.5">Battery, status, and task allocation</p>
                 </div>
-                <div className="p-4 flex-1 overflow-y-auto space-y-6">
-                  
-                  {/* EXCEPTIONS & CRITICAL ALERTS */}
-                  <div>
-                    <h4 className="text-xs font-bold text-zinc-500 uppercase mb-3">Exceptions & Critical Alerts</h4>
-                    <div className="bg-red-500/10 border border-red-500/30 rounded p-3">
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle size={16} className="text-red-500 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-semibold text-red-400 mb-1">R3 STALLED: Obstruction at Aisle 04.</p>
-                          <p className="text-xs text-red-500/80 mb-3">3D LiDAR safety halt.</p>
-                          <button className="px-3 py-1.5 bg-red-500 text-white rounded text-xs font-medium hover:bg-red-600 transition-colors">
-                            Reset & Clear
-                          </button>
-                        </div>
-                      </div>
+                <div className="p-4 flex-1 overflow-y-auto">
+                  <div className="space-y-2">
+                    {/* R1 */}
+                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R1</span>
+                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">T-102 (Zone C)</span>
+                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">92%</span>
+                      <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full ml-2">MOVING</span>
+                    </div>
+                    {/* R2 */}
+                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R2</span>
+                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">Awaiting Task</span>
+                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">85%</span>
+                      <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full ml-2">IDLE</span>
+                    </div>
+                    {/* R3 */}
+                    <div className="flex items-center justify-between bg-red-950/30 p-2.5 rounded border border-red-500/30">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R3</span>
+                      <span className="text-xs text-red-500 truncate flex-1 px-3">Obstruction (Aisle 04)</span>
+                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">78%</span>
+                      <span className="text-[10px] text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full ml-2">ERROR</span>
+                    </div>
+                    {/* R4 */}
+                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R4</span>
+                      <span className="text-xs text-amber-500 truncate flex-1 px-3">Docking (Pad 1)</span>
+                      <span className="text-xs text-amber-400 px-2 py-0.5 bg-amber-500/10 rounded font-medium">12%</span>
+                      <span className="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full ml-2">CHARGING</span>
+                    </div>
+                    {/* R5 */}
+                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R5</span>
+                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">T-103 (Zone C)</span>
+                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">95%</span>
+                      <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full ml-2">MOVING</span>
+                    </div>
+                    {/* R6 */}
+                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
+                      <span className="text-sm font-bold text-zinc-300 w-8">R6</span>
+                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">Awaiting Task</span>
+                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">88%</span>
+                      <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full ml-2">IDLE</span>
                     </div>
                   </div>
-
-                  {/* AMR TELEMETRY STATUS */}
-                  <div>
-                    <h4 className="text-xs font-bold text-zinc-500 uppercase mb-3">AMR Telemetry Status</h4>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R1</span>
-                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">92%</span>
-                        <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full">MOVING</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R2</span>
-                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">85%</span>
-                        <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full">IDLE</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-red-950/30 p-2.5 rounded border border-red-500/30">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R3</span>
-                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">78%</span>
-                        <span className="text-[10px] text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full">ERROR</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R4</span>
-                        <span className="text-xs text-amber-400 px-2 py-0.5 bg-amber-500/10 rounded font-medium">12%</span>
-                        <span className="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full">CHARGING</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R5</span>
-                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">95%</span>
-                        <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full">MOVING</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                        <span className="text-sm font-bold text-zinc-300 w-8">R6</span>
-                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">88%</span>
-                        <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full">IDLE</span>
-                      </div>
-                    </div>
-                  </div>
-
                 </div>
               </div>
             </div>
