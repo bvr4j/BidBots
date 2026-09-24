@@ -1,6 +1,6 @@
 import { useStore } from './store';
 import { LoginView } from './Pages/Login';
-import { WorkerDashboard } from './Pages/WorkerDashboard';
+import WorkerDashboard from './Pages/WorkerDashboard';
 import { RegionalDashboard } from './Pages/RegionalDashboard';
 import { ManagerDashboard } from './Pages/ManagerDashboard';
 
