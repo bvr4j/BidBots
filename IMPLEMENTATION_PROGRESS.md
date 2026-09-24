@@ -7,31 +7,27 @@
   * Database schema, FastAPI structure, and core environment configurations are locked.
 * **Phase 2 (Backend Implementation & Edge Dispatch):** [COMPLETED]
   * Core REST API routes (`POST /upload-tasks`), package/task persistence, database state management, and edge broadcasting pipeline are implemented and verified.
-* **Phase 3 (Swarm Logic & Real-Time Telemetry):** [IN PROGRESS]
+* **Phase 3 (Swarm Logic & Real-Time Telemetry):** [COMPLETED]
   * Building the telemetry bridge to receive live robot coordinates, process edge-mesh task claims, and stream database updates to the frontend dashboards.
+* **Phase 4 (Integration, Worker Handoff & Failsafes):** [PENDING]
+  * Introducing the human-in-the-loop endpoints and the "Watchdog" background tasks to handle dead robots.
 
 ---
 
-## Phase 3 Task Allocations
+## Phase 4 Task Allocations
 
-### Dev (Backend API) — [COMPLETED]
-* **Objective:** Build the telemetry and auction-resolution endpoints.
+### Dev (Backend API) — [IN PROGRESS]
+* **Objective:** Build the Human-Robot Interaction endpoints.
 * **Completed Work:**
-   * **`POST /telemetry`:** Built live robot coordinate ingestion endpoint; passes payloads through Hasunu's telemetry sanitization middleware, clamps boundaries, maps fields to `fleet_status` (`robot_id`, `current_x`, `current_y`, `battery_level`, `status`, `last_ping`), and performs upserts on `robot_id`.
-   * **`POST /task/claimed`:** Built task auction resolution endpoint; validates UUID `task_id`, runs mathematical bid cost proof via `verify_bid_math()`, performs pre-flight pending check via `verify_and_lock_task_claim()`, and atomically assigns the task in `tasks` with `assigned_robot_id` and `assigned_at`.
-   * **Schema & Query Integration:** Updated `TaskClaimPayload.task_id` to UUID in `backend/schemas.py` and updated `backend/claim_verifier.py` to query `.eq("task_id", str(claim.task_id))`.
-   * **CORS Middleware:** Added secure CORS middleware configuration supporting local development and `FRONTEND_ORIGIN` environment variable.
-   * **Automated Unit Tests:** Added `backend/test_phase3_endpoints.py` with 18 unit tests (100% mocked, zero DB mutation). All 27 backend tests passing.
+   * Build POST /task/load-complete and POST /task/unload-complete. These endpoints will be triggered by the Floor Worker's tablet when they physically     place or remove a box from the robot, updating the task status to 'in_transit' or 'completed'.
 
-### Tanish (Database Engineering & State Integrity) [COMPLETED]
-* **Objective:** Enable real-time frontend monitoring.
+### Tanish (Database Engineering & State Integrity) [IN PROGRESS]
+* **Objective:** System stability and state verification.
 * **Requirements:** 
-   * Configure and verify the Supabase Realtime API to stream database updates.
-   * Ensure the fleet_status and active tasks tables successfully push changes over WebSockets so the React dashboard can render the live Swarm Map without manual refreshing.
+   * Verify that the database successfully auto-archives completed tasks using the SQL trigger built in Phase 1 when Dev's endpoints change a status to 'completed'.
+   * Monitor the Render server logs to ensure the cloud hosting can handle the high-frequency telemetry pings from the swarm without crashing or timing out.
 
-### Hasunu (Data Processing & Middleware) — [completed😂]
-* **Objective:** Ensure incoming swarm data integrity.
-* **Data Contracts (`backend/schemas.py`):** Extended Pydantic models (`TelemetryPayload`, `TaskClaimPayload`) to enforce strict type coercion and boundary constraints at the API edge.
-* **Telemetry Sanitization (`backend/telemetry_processor.py`):** Implemented middleware to intercept raw ROS 2 edge data, clamp coordinate boundaries, strip hardware sensor noise, and normalize timestamps before database insertion.
-* **Atomic Claim Verification (`backend/claim_verifier.py`):** Engineered mathematical validation for the Contract Net Protocol bids and integrated pre-flight database state checks to prevent race conditions during task assignment.
-* **Integration Status:** Middleware modules are fully tested, safely decoupled, and ready for Dev to import
+### Hasunu (Data Processing & Middleware) — [IN PROGRESS]
+* **Objective:** Build the "Watchdog" system.
+  * Write a background task in FastAPI that constantly monitors the fleet_status table.
+  * The Rule: If an active robot with an assigned task has not pinged the telemetry endpoint in over 10 seconds, the Watchdog must automatically mark the  robot as 'offline' and revert its current task back to 'pending' so the rest of the swarm can bid on it again.
