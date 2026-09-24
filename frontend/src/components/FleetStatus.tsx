@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, Bot, Activity } from 'lucide-react';
 
 interface FleetHardware {
@@ -21,7 +21,7 @@ interface RecentTask {
 
 export function FleetStatus() {
     // --- EMPTIED DYNAMIC STATE BUCKETS ---
-    const [hardware, setHardware] = useState<FleetHardware>({
+    const [hardware, _setHardware] = useState<FleetHardware>({
         id: '---',
         status: 'AWAITING TELEMETRY',
         specs: 'Connecting to Zenoh Mesh Network...',
@@ -31,7 +31,7 @@ export function FleetStatus() {
         chargeCycles: { count: 0, health: 0 }
     });
 
-    const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
+    const [recentTasks, _setRecentTasks] = useState<RecentTask[]>([]);
 
     return (
         <div className="bg-zinc-950 text-zinc-100 p-6 min-h-screen font-sans">
@@ -117,8 +117,8 @@ export function FleetStatus() {
                                     <div className="text-zinc-400 text-sm mt-1">{task.routeFrom} -&gt; {task.routeTo}</div>
                                 </div>
                                 <div className={`px-3 py-1.5 text-xs font-bold border rounded ${task.status === 'COMPLETED'
-                                        ? 'text-amber-500 border-amber-500/30 bg-amber-500/10'
-                                        : 'text-blue-400 border-blue-500/30 bg-blue-500/10'
+                                    ? 'text-amber-500 border-amber-500/30 bg-amber-500/10'
+                                    : 'text-blue-400 border-blue-500/30 bg-blue-500/10'
                                     }`}>
                                     {task.status}
                                 </div>

@@ -45,7 +45,7 @@ export function ManagerDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>('overall');
 
   // --- EMPTIED DYNAMIC STATE BUCKETS ---
-  const [metrics, setMetrics] = useState({
+  const [metrics, _setMetrics] = useState({
     amrs: { total: 0, online: 0, idle: 0, moving: 0, stalled: 0 },
     missions: { total: 0, pending: 0, transit: 0, done: 0 },
     efficiency: 0,
@@ -54,7 +54,7 @@ export function ManagerDashboard() {
   });
 
   const [bots, setBots] = useState<TelemetryBot[]>([]);
-  const [tasks, setTasks] = useState<SwarmTask[]>([]);
+  const [tasks, _setTasks] = useState<SwarmTask[]>([]);
 
   // --- REAL-TIME SUPABASE CONNECTION ---
   useEffect(() => {

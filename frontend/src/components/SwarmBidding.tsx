@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     Bot,
     Clock,
@@ -34,8 +34,8 @@ export interface ActiveTask {
 export function SwarmBidding() {
     // --- EMPTIED DYNAMIC STATE BUCKETS ---
     // Initialized to null/empty so the UI stays clean until the backend pushes an active auction
-    const [activeTask, setActiveTask] = useState<ActiveTask | null>(null);
-    const [bids, setBids] = useState<Bid[]>([]);
+    const [activeTask, _setActiveTask] = useState<ActiveTask | null>(null);
+    const [bids, _setBids] = useState<Bid[]>([]);
 
     return (
         <div className="bg-zinc-950 text-zinc-100 p-6 min-h-screen font-sans">
@@ -101,16 +101,16 @@ export function SwarmBidding() {
                                 <div
                                     key={bid.botId}
                                     className={`rounded-xl p-5 flex flex-col justify-between ${isWinner
-                                            ? 'bg-zinc-900/40 border-2 border-emerald-500/40 shadow-lg shadow-emerald-950/20'
-                                            : 'bg-zinc-900/30 border border-zinc-800'
+                                        ? 'bg-zinc-900/40 border-2 border-emerald-500/40 shadow-lg shadow-emerald-950/20'
+                                        : 'bg-zinc-900/30 border border-zinc-800'
                                         }`}
                                 >
                                     <div>
                                         <div className="flex justify-between items-start mb-4">
                                             <div className="flex items-center gap-3">
                                                 <div className={`p-2 rounded-lg border ${isWinner
-                                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                                                        : 'bg-zinc-800 border-transparent text-zinc-400'
+                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                                    : 'bg-zinc-800 border-transparent text-zinc-400'
                                                     }`}>
                                                     <Bot size={22} />
                                                 </div>
@@ -149,8 +149,8 @@ export function SwarmBidding() {
                                     </div>
 
                                     <button className={`w-full py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${isWinner
-                                            ? 'bg-blue-600 hover:bg-blue-500 text-white'
-                                            : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
+                                        ? 'bg-blue-600 hover:bg-blue-500 text-white'
+                                        : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
                                         }`}>
                                         <CheckCircle2 size={15} /> {isWinner ? 'Award Mission Now' : 'Override & Force Assign'}
                                     </button>

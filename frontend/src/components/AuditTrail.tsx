@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Download, Search, Bot } from 'lucide-react';
 
 export interface AuditRecord {
@@ -17,7 +17,7 @@ export function AuditTrail() {
 
     // --- EMPTIED DYNAMIC STATE BUCKET ---
     // Initialized to an empty array. Will be populated by Supabase/FastAPI in Phase 3
-    const [records, setRecords] = useState<AuditRecord[]>([]);
+    const [records, _setRecords] = useState<AuditRecord[]>([]);
 
     // Dynamic filter logic
     const filteredRecords = activeFilter === 'All'
@@ -69,8 +69,8 @@ export function AuditTrail() {
                             key={filter}
                             onClick={() => setActiveFilter(filter)}
                             className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors ${activeFilter === filter
-                                    ? 'bg-zinc-100 text-zinc-900 border-zinc-100'
-                                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200 hover:bg-zinc-900'
+                                ? 'bg-zinc-100 text-zinc-900 border-zinc-100'
+                                : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200 hover:bg-zinc-900'
                                 }`}
                         >
                             {filter}
