@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { Logo } from '../components/Logo';
 import { WarehouseMap } from '../components/WarehouseMap';
-import { 
-  Search, 
-  Upload, 
-  Plus, 
+import {
+  Search,
+  Upload,
+  AlertTriangle,
+  Plus,
   ArrowRight,
   LayoutDashboard,
   Bot,
@@ -16,10 +17,57 @@ import {
 
 type Tab = 'overall' | 'fleet' | 'bidding' | 'audit' | 'ingestion';
 
+// Define our TypeScript types for the dynamic data
+interface TelemetryBot {
+  id: string;
+  task: string;
+  battery: number;
+  status: 'IDLE' | 'MOVING' | 'ERROR' | 'CHARGING';
+}
+
+interface KanbanTask {
+  id: string;
+  priority: 'Urgent' | 'High' | 'Normal' | 'Done';
+  title: string;
+  from: string;
+  to: string;
+  weight?: string;
+  status: 'PENDING' | 'IN_TRANSIT' | 'COMPLETED';
+  via?: string;
+}
+
 export function ManagerDashboard() {
   const setView = useStore((state) => state.setView);
   const [activeTab, setActiveTab] = useState<Tab>('overall');
 
+  // --- DYNAMIC STATE BUCKETS ---
+  // These will be updated by our API/Supabase calls in Phase 3
+
+  const [metrics, setMetrics] = useState({
+    amrs: { total: 8, online: 4, idle: 2, moving: 2, stalled: 1 },
+    missions: { total: 7, pending: 3, transit: 2, done: 2 },
+    efficiency: 98.4,
+    latency: 1.8,
+    superchargers: { docked: 2, powerDraw: 45 }
+  });
+
+  const [bots, setBots] = useState<TelemetryBot[]>([
+    { id: 'R1', task: 'T-102 (Zone C)', battery: 92, status: 'MOVING' },
+    { id: 'R2', task: 'Awaiting Task', battery: 85, status: 'IDLE' },
+    { id: 'R3', task: 'Obstruction (Aisle 04)', battery: 78, status: 'ERROR' },
+    { id: 'R4', task: 'Docking (Pad 1)', battery: 12, status: 'CHARGING' },
+    { id: 'R5', task: 'T-103 (Zone C)', battery: 95, status: 'MOVING' },
+    { id: 'R6', task: 'Awaiting Task', battery: 88, status: 'IDLE' },
+  ]);
+
+  const [tasks, setTasks] = useState<KanbanTask[]>([
+    { id: 'T-103', priority: 'Urgent', title: 'Priority Air Freight Crates', from: 'Zone A', to: 'Zone C', weight: '800 kg', status: 'PENDING' },
+    { id: 'T-106', priority: 'High', title: 'Heavy Machinery Parts', from: 'Dock 2', to: 'Assembly B', weight: '1200 kg', status: 'PENDING' },
+    { id: 'T-102', priority: 'Normal', title: 'Precision Electronics Tote', from: 'QA Lab', to: 'Pack out', weight: '150 kg', status: 'IN_TRANSIT', via: 'R1' },
+    { id: 'T-099', priority: 'Done', title: 'Bulk Corrugated Boxes', from: 'Storage G', to: 'Pack out', status: 'COMPLETED' },
+  ]);
+
+  // Sidebar Tabs configuration
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'overall', label: 'Warehouse Overall View', icon: <LayoutDashboard size={18} /> },
     { id: 'fleet', label: 'Robot Fleet Status', icon: <Bot size={18} /> },
@@ -36,21 +84,20 @@ export function ManagerDashboard() {
           <div className="mb-8">
             <Logo size={40} showText={true} subtext="AMR MESH OS" />
           </div>
-          
+
           <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold mb-3 px-2">
             Operations Console
           </div>
-          
+
           <nav className="space-y-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 text-left p-3 rounded transition-colors ${
-                  activeTab === tab.id
+                className={`w-full flex items-center gap-3 text-left p-3 rounded transition-colors ${activeTab === tab.id
                     ? 'bg-blue-600 text-white font-medium shadow-md'
                     : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200'
-                }`}
+                  }`}
               >
                 {tab.icon}
                 <span className="text-sm">{tab.label}</span>
@@ -58,7 +105,7 @@ export function ManagerDashboard() {
             ))}
           </nav>
         </div>
-        
+
         <div className="space-y-4">
           <button
             onClick={() => setView('login')}
@@ -78,7 +125,6 @@ export function ManagerDashboard() {
         {/* Dynamic Top Header for ALL pages */}
         <header className="h-16 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between px-6 shrink-0">
           <div className="flex-1 flex items-center gap-4">
-            {/* Breadcrumbs */}
             <div className="hidden lg:flex items-center gap-2 text-sm text-zinc-500 font-medium mr-2">
               <span>Warehouse Hub-03</span>
               <span>/</span>
@@ -89,19 +135,19 @@ export function ManagerDashboard() {
 
             <div className="relative w-64 xl:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={16} />
-              <input 
-                type="text" 
-                placeholder="Search AMRs, Tasks, Zones..." 
+              <input
+                type="text"
+                placeholder="Search AMRs, Tasks, Zones..."
                 className="w-full bg-zinc-950 border border-zinc-800 rounded pl-10 pr-4 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700"
               />
             </div>
-            
+
             <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-xs font-medium text-emerald-400 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Mesh: Online
             </div>
           </div>
-          
+
           <div className="flex items-center gap-3 pl-4">
             <button className="flex items-center gap-2 px-3 py-1.5 border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 rounded transition-colors text-sm font-medium whitespace-nowrap">
               <Upload size={16} />
@@ -115,45 +161,45 @@ export function ManagerDashboard() {
 
         {activeTab === 'overall' ? (
           <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
-            {/* Metrics Row (4 Cards) */}
+
+            {/* --- 1. DYNAMIC METRICS ROW --- */}
             <div className="grid grid-cols-4 gap-4 shrink-0">
               <div className="bg-zinc-900/30 border border-zinc-800 rounded-lg p-4 flex flex-col justify-between">
                 <p className="text-xs text-zinc-500 uppercase font-semibold">Active Fleet Mesh</p>
-                <p className="text-2xl font-bold text-zinc-100 mt-1">8 AMRs</p>
+                <p className="text-2xl font-bold text-zinc-100 mt-1">{metrics.amrs.total} AMRs</p>
                 <div className="flex gap-3 mt-3 text-xs font-medium">
-                  <span className="text-emerald-400">4 Online</span>
-                  <span className="text-zinc-400">2 Idle</span>
-                  <span className="text-blue-400">2 Moving</span>
-                  <span className="text-red-400">1 Stalled</span>
+                  <span className="text-emerald-400">{metrics.amrs.online} Online</span>
+                  <span className="text-zinc-400">{metrics.amrs.idle} Idle</span>
+                  <span className="text-blue-400">{metrics.amrs.moving} Moving</span>
+                  <span className="text-red-400">{metrics.amrs.stalled} Stalled</span>
                 </div>
               </div>
-              
+
               <div className="bg-zinc-900/30 border border-zinc-800 rounded-lg p-4 flex flex-col justify-between">
                 <p className="text-xs text-zinc-500 uppercase font-semibold">Shift Missions</p>
-                <p className="text-2xl font-bold text-zinc-100 mt-1">7 Total</p>
+                <p className="text-2xl font-bold text-zinc-100 mt-1">{metrics.missions.total} Total</p>
                 <div className="flex gap-3 mt-3 text-xs font-medium">
-                  <span className="text-amber-400">3 Pending</span>
-                  <span className="text-blue-400">2 In-Transit</span>
-                  <span className="text-emerald-400">2 Done</span>
+                  <span className="text-amber-400">{metrics.missions.pending} Pending</span>
+                  <span className="text-blue-400">{metrics.missions.transit} In-Transit</span>
+                  <span className="text-emerald-400">{metrics.missions.done} Done</span>
                 </div>
               </div>
 
               <div className="bg-zinc-900/30 border border-zinc-800 rounded-lg p-4 flex flex-col justify-between">
                 <p className="text-xs text-zinc-500 uppercase font-semibold">Auction Efficiency</p>
-                <p className="text-2xl font-bold text-zinc-100 mt-1">98.4%</p>
-                <p className="text-xs text-zinc-400 mt-3 font-medium">CBBA-ETC Latency: 1.8ms</p>
+                <p className="text-2xl font-bold text-zinc-100 mt-1">{metrics.efficiency}%</p>
+                <p className="text-xs text-zinc-400 mt-3 font-medium">CBBA-ETC Latency: {metrics.latency}ms</p>
               </div>
 
               <div className="bg-zinc-900/30 border border-zinc-800 rounded-lg p-4 flex flex-col justify-between">
                 <p className="text-xs text-zinc-500 uppercase font-semibold">Inductive Superchargers</p>
-                <p className="text-2xl font-bold text-zinc-100 mt-1">2 Docked</p>
-                <p className="text-xs text-emerald-400 mt-3 font-medium">Power Draw: 45 kW</p>
+                <p className="text-2xl font-bold text-zinc-100 mt-1">{metrics.superchargers.docked} Docked</p>
+                <p className="text-xs text-emerald-400 mt-3 font-medium">Power Draw: {metrics.superchargers.powerDraw} kW</p>
               </div>
             </div>
 
             {/* Middle Section (Map & Diagnostics) */}
             <div className="flex gap-6 min-h-[400px]">
-              {/* Left Column (flex-grow) */}
               <div className="flex-1 flex flex-col bg-zinc-900/30 border border-zinc-800 rounded-lg overflow-hidden">
                 <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/50 shrink-0">
                   <h3 className="text-sm font-semibold text-zinc-300">AUTONOMOUS AMR ZONE FLOOR PLAN</h3>
@@ -163,62 +209,44 @@ export function ManagerDashboard() {
                 </div>
               </div>
 
-              {/* Right Column (fixed width) */}
               <div className="w-[420px] flex flex-col bg-zinc-900/30 border border-zinc-800 rounded-lg overflow-hidden shrink-0">
                 <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/50 shrink-0">
                   <h3 className="text-sm font-semibold text-zinc-300 uppercase">Live Bot Telemetry</h3>
                   <p className="text-xs text-zinc-500 mt-0.5">Battery, status, and task allocation</p>
                 </div>
                 <div className="p-4 flex-1 overflow-y-auto">
+
+                  {/* --- 2. DYNAMIC BOT TELEMETRY LOOP --- */}
                   <div className="space-y-2">
-                    {/* R1 */}
-                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R1</span>
-                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">T-102 (Zone C)</span>
-                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">92%</span>
-                      <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full ml-2">MOVING</span>
-                    </div>
-                    {/* R2 */}
-                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R2</span>
-                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">Awaiting Task</span>
-                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">85%</span>
-                      <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full ml-2">IDLE</span>
-                    </div>
-                    {/* R3 */}
-                    <div className="flex items-center justify-between bg-red-950/30 p-2.5 rounded border border-red-500/30">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R3</span>
-                      <span className="text-xs text-red-500 truncate flex-1 px-3">Obstruction (Aisle 04)</span>
-                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">78%</span>
-                      <span className="text-[10px] text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full ml-2">ERROR</span>
-                    </div>
-                    {/* R4 */}
-                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R4</span>
-                      <span className="text-xs text-amber-500 truncate flex-1 px-3">Docking (Pad 1)</span>
-                      <span className="text-xs text-amber-400 px-2 py-0.5 bg-amber-500/10 rounded font-medium">12%</span>
-                      <span className="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full ml-2">CHARGING</span>
-                    </div>
-                    {/* R5 */}
-                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R5</span>
-                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">T-103 (Zone C)</span>
-                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">95%</span>
-                      <span className="text-[10px] text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full ml-2">MOVING</span>
-                    </div>
-                    {/* R6 */}
-                    <div className="flex items-center justify-between bg-zinc-950 p-2.5 rounded border border-zinc-800">
-                      <span className="text-sm font-bold text-zinc-300 w-8">R6</span>
-                      <span className="text-xs text-zinc-500 truncate flex-1 px-3">Awaiting Task</span>
-                      <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">88%</span>
-                      <span className="text-[10px] text-zinc-400 border border-zinc-700 px-2 py-0.5 rounded-full ml-2">IDLE</span>
-                    </div>
+                    {bots.map((bot) => (
+                      <div
+                        key={bot.id}
+                        className={`flex items-center justify-between p-2.5 rounded border ${bot.status === 'ERROR' ? 'bg-red-950/30 border-red-500/30' : 'bg-zinc-950 border-zinc-800'
+                          }`}
+                      >
+                        <span className="text-sm font-bold text-zinc-300 w-8">{bot.id}</span>
+                        <span className={`text-xs truncate flex-1 px-3 ${bot.status === 'ERROR' ? 'text-red-500' : 'text-zinc-500'}`}>
+                          {bot.task}
+                        </span>
+                        <span className="text-xs text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded font-medium">
+                          {bot.battery}%
+                        </span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full ml-2 border ${bot.status === 'MOVING' ? 'text-blue-400 border-blue-500/30' :
+                            bot.status === 'IDLE' ? 'text-zinc-400 border-zinc-700' :
+                              bot.status === 'ERROR' ? 'text-red-400 border-red-500/30' :
+                                'text-amber-400 border-amber-500/30' // CHARGING
+                          }`}>
+                          {bot.status}
+                        </span>
+                      </div>
+                    ))}
                   </div>
+
                 </div>
               </div>
             </div>
 
-            {/* Bottom Section (Kanban Queue) */}
+            {/* --- 3. DYNAMIC KANBAN QUEUE --- */}
             <div className="bg-zinc-900/30 border border-zinc-800 rounded-lg flex flex-col shrink-0 min-h-[350px]">
               <div className="px-6 py-4 border-b border-zinc-800 bg-zinc-900/50 flex justify-between items-center shrink-0">
                 <h3 className="text-sm font-semibold text-zinc-300">SWARM TASK QUEUE</h3>
@@ -227,104 +255,98 @@ export function ManagerDashboard() {
                   Create Task
                 </button>
               </div>
-              
+
               <div className="p-6 grid grid-cols-3 gap-6 flex-1">
-                
-                {/* PENDING / BIDDING */}
+
+                {/* PENDING COLUMN */}
                 <div className="bg-zinc-950 border border-zinc-800 rounded-lg flex flex-col">
                   <div className="p-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
                     <span className="text-xs font-bold text-zinc-400">PENDING / BIDDING</span>
-                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">3</span>
+                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {tasks.filter(t => t.status === 'PENDING').length}
+                    </span>
                   </div>
                   <div className="p-3 space-y-3 overflow-y-auto">
-                    {/* Task Card 1 */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded p-3 hover:border-zinc-700 transition-colors">
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-xs font-bold text-blue-400">T-103</span>
-                        <span className="text-[9px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Urgent</span>
-                      </div>
-                      <p className="text-sm font-medium text-zinc-200 mb-3">Priority Air Freight Crates</p>
-                      <div className="flex flex-col gap-2 text-xs text-zinc-500 mb-3 font-medium">
-                        <div className="flex items-center gap-2">
-                          <span>Zone A</span> <ArrowRight size={12} className="text-zinc-600" /> <span>Zone C</span>
+                    {tasks.filter(t => t.status === 'PENDING').map(task => (
+                      <div key={task.id} className="bg-zinc-900 border border-zinc-800 rounded p-3 hover:border-zinc-700 transition-colors">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="text-xs font-bold text-blue-400">{task.id}</span>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${task.priority === 'Urgent' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'
+                            }`}>
+                            {task.priority}
+                          </span>
                         </div>
-                        <span>Weight: 800 kg</span>
-                      </div>
-                      <button className="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded text-xs font-semibold transition-colors">
-                        Bid Room
-                      </button>
-                    </div>
-
-                    {/* Task Card 2 */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded p-3 hover:border-zinc-700 transition-colors">
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-xs font-bold text-blue-400">T-106</span>
-                        <span className="text-[9px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">High</span>
-                      </div>
-                      <p className="text-sm font-medium text-zinc-200 mb-3">Heavy Machinery Parts</p>
-                      <div className="flex flex-col gap-2 text-xs text-zinc-500 mb-3 font-medium">
-                        <div className="flex items-center gap-2">
-                          <span>Dock 2</span> <ArrowRight size={12} className="text-zinc-600" /> <span>Assembly B</span>
+                        <p className="text-sm font-medium text-zinc-200 mb-3">{task.title}</p>
+                        <div className="flex flex-col gap-2 text-xs text-zinc-500 mb-3 font-medium">
+                          <div className="flex items-center gap-2">
+                            <span>{task.from}</span> <ArrowRight size={12} className="text-zinc-600" /> <span>{task.to}</span>
+                          </div>
+                          <span>Weight: {task.weight}</span>
                         </div>
-                        <span>Weight: 1200 kg</span>
+                        <button className="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded text-xs font-semibold transition-colors">
+                          Bid Room
+                        </button>
                       </div>
-                      <button className="w-full py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded text-xs font-semibold transition-colors">
-                        Bid Room
-                      </button>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* IN TRANSIT */}
+                {/* IN TRANSIT COLUMN */}
                 <div className="bg-zinc-950 border border-zinc-800 rounded-lg flex flex-col">
                   <div className="p-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
                     <span className="text-xs font-bold text-zinc-400">IN TRANSIT</span>
-                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">2</span>
+                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {tasks.filter(t => t.status === 'IN_TRANSIT').length}
+                    </span>
                   </div>
                   <div className="p-3 space-y-3 overflow-y-auto">
-                     {/* Task Card 3 */}
-                     <div className="bg-zinc-900 border border-blue-500/30 rounded p-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-xs font-bold text-blue-400">T-102</span>
-                        <span className="text-xs font-medium text-emerald-400">Via R1</span>
-                      </div>
-                      <p className="text-sm font-medium text-zinc-200 mb-3">Precision Electronics Tote</p>
-                      <div className="flex flex-col gap-2 text-xs text-zinc-500 mb-3 font-medium">
-                        <div className="flex items-center gap-2">
-                          <span>QA Lab</span> <ArrowRight size={12} className="text-zinc-600" /> <span>Pack out</span>
+                    {tasks.filter(t => t.status === 'IN_TRANSIT').map(task => (
+                      <div key={task.id} className="bg-zinc-900 border border-blue-500/30 rounded p-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="text-xs font-bold text-blue-400">{task.id}</span>
+                          <span className="text-xs font-medium text-emerald-400">Via {task.via}</span>
                         </div>
-                        <span>Weight: 150 kg</span>
+                        <p className="text-sm font-medium text-zinc-200 mb-3">{task.title}</p>
+                        <div className="flex flex-col gap-2 text-xs text-zinc-500 mb-3 font-medium">
+                          <div className="flex items-center gap-2">
+                            <span>{task.from}</span> <ArrowRight size={12} className="text-zinc-600" /> <span>{task.to}</span>
+                          </div>
+                          <span>Weight: {task.weight}</span>
+                        </div>
+                        <button className="w-full py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 rounded text-xs font-semibold transition-colors">
+                          Transit &rarr;
+                        </button>
                       </div>
-                      <button className="w-full py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 rounded text-xs font-semibold transition-colors">
-                        Transit &rarr;
-                      </button>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* COMPLETED */}
+                {/* COMPLETED COLUMN */}
                 <div className="bg-zinc-950 border border-zinc-800 rounded-lg flex flex-col">
                   <div className="p-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
                     <span className="text-xs font-bold text-zinc-400">COMPLETED</span>
-                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">2</span>
+                    <span className="bg-zinc-800 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {tasks.filter(t => t.status === 'COMPLETED').length}
+                    </span>
                   </div>
                   <div className="p-3 space-y-3 overflow-y-auto">
-                    {/* Task Card 4 */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded p-3 opacity-60">
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-xs font-bold text-zinc-500">T-099</span>
-                        <span className="text-[9px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Done</span>
-                      </div>
-                      <p className="text-sm font-medium text-zinc-400 mb-3 line-through">Bulk Corrugated Boxes</p>
-                      <div className="flex flex-col gap-2 text-xs text-zinc-600 mb-3 font-medium">
-                        <div className="flex items-center gap-2">
-                          <span>Storage G</span> <ArrowRight size={12} className="text-zinc-700" /> <span>Pack out</span>
+                    {tasks.filter(t => t.status === 'COMPLETED').map(task => (
+                      <div key={task.id} className="bg-zinc-900 border border-zinc-800 rounded p-3 opacity-60">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="text-xs font-bold text-zinc-500">{task.id}</span>
+                          <span className="text-[9px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Done</span>
                         </div>
+                        <p className="text-sm font-medium text-zinc-400 mb-3 line-through">{task.title}</p>
+                        <div className="flex flex-col gap-2 text-xs text-zinc-600 mb-3 font-medium">
+                          <div className="flex items-center gap-2">
+                            <span>{task.from}</span> <ArrowRight size={12} className="text-zinc-700" /> <span>{task.to}</span>
+                          </div>
+                        </div>
+                        <button className="w-full py-1.5 bg-zinc-950 text-zinc-600 border border-zinc-800 rounded text-xs font-semibold" disabled>
+                          Complete
+                        </button>
                       </div>
-                      <button className="w-full py-1.5 bg-zinc-950 text-zinc-600 border border-zinc-800 rounded text-xs font-semibold" disabled>
-                        Complete
-                      </button>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
