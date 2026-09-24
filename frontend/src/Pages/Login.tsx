@@ -7,6 +7,7 @@ export function LoginView() {
     const { setRole, setView } = useStore();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
+    const [selectedRole, setSelectedRole] = useState<'regional' | 'manager' | 'worker'>('regional');
 
     // Defined first to fix the previous ordering error
    const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
@@ -23,16 +24,7 @@ export function LoginView() {
 
     const handleLoginSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const val = username.trim().toUpperCase();
-
-        // Exact prefix checking for RMID, WID, and MID
-        if (val.startsWith('RMID')) {
-            loginAs('regional');
-        } else if (val.startsWith('WID')) {
-            loginAs('worker');
-        } else {
-            loginAs('manager'); // Defaults to manager for MID or any other text
-        }
+        loginAs(selectedRole);
     };
 
     return (
@@ -51,6 +43,22 @@ export function LoginView() {
                 {/* Login Form */}
                 <form onSubmit={handleLoginSubmit} className="space-y-6">
 
+                    {/* Role Selection */}
+                    <div>
+                        <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
+                            Role
+                        </label>
+                        <select
+                            value={selectedRole}
+                            onChange={(e) => setSelectedRole(e.target.value as 'regional' | 'manager' | 'worker')}
+                            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                        >
+                            <option value="regional">Regional Manager</option>
+                            <option value="manager">Warehouse Manager</option>
+                            <option value="worker">Worker</option>
+                        </select>
+                    </div>
+
                     {/* Username Input */}
                     <div>
                         <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
@@ -63,7 +71,7 @@ export function LoginView() {
                                 required
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                placeholder="e.g. MID_123/RMID_456/WID_789"
+                                placeholder="Username"
                                 className="w-full pl-9 pr-4 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-blue-500"
                             />
                         </div>
