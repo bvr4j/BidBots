@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '../store';
 import { Logo } from '../components/Logo';
 import { WarehouseMap } from '../components/WarehouseMap';
@@ -18,6 +18,7 @@ import { FleetStatus } from '../components/FleetStatus';
 import { SwarmBidding } from '../components/SwarmBidding';
 import { AuditTrail } from '../components/AuditTrail';
 import { TaskIngestion } from '../components/TaskIngestion';
+import { supabase } from '../lib/supabaseClient';
 
 type Tab = 'overall' | 'fleet' | 'bidding' | 'audit' | 'ingestion';
 
@@ -54,6 +55,42 @@ export function ManagerDashboard() {
 
   const [bots, setBots] = useState<TelemetryBot[]>([]);
   const [tasks, setTasks] = useState<SwarmTask[]>([]);
+
+  // --- REAL-TIME SUPABASE CONNECTION ---
+  useEffect(() => {
+    const fetchBots = async () => {
+      const { data, error } = await supabase
+        .from('amr_telemetry')
+        .select('*');
+
+      if (!error && data) {
+        const formattedBots: TelemetryBot[] = data.map(bot => ({
+          id: bot.bot_id || 'UNKNOWN',
+          task: bot.current_task || 'Idle',
+          battery: bot.battery_level || 0,
+          status: bot.status || 'IDLE'
+        }));
+        setBots(formattedBots);
+      }
+    };
+
+    fetchBots();
+
+    const subscription = supabase
+      .channel('bot_updates')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'amr_telemetry' },
+        () => {
+          fetchBots();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
+  }, []);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'overall', label: 'Warehouse Overall View', icon: <LayoutDashboard size={18} /> },

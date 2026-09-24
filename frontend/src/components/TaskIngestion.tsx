@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, X, Save, Send } from 'lucide-react';
+import { ArrowLeft, X, Save, Send, Loader2 } from 'lucide-react';
 
 export interface TaskFormData {
     palletId: string;
@@ -32,6 +32,10 @@ export function TaskIngestion({
         weight: 0
     });
 
+    // New state to handle the loading animation during the API call
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+
     const percentage = (formData.weight / maxCapacity) * 100;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -42,8 +46,56 @@ export function TaskIngestion({
         }));
     };
 
-    const handleBroadcast = () => {
-        if (onSubmit) onSubmit(formData);
+    // --- THE REAL API CONNECTION ---
+    const handleBroadcast = async () => {
+        setIsSubmitting(true);
+        setSubmitStatus('idle');
+
+        try {
+            // Replace this URL with Dev's actual FastAPI endpoint URL (e.g., http://localhost:8000/api/tasks)
+            const API_URL = 'https://bidbots.onrender.com/upload-tasks';
+
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify([{
+                    task_id: formData.palletId || "C-112",
+                    tracking_number: "TRK-" + Math.floor(Math.random() * 10000),
+                    priority: formData.priority || "High",
+                    description: formData.description || "Autonomous Transport",
+                    origin: formData.source || "Zone A",
+                    destination: formData.destination || "Zone B",
+                    weight_kg: formData.weight > 0 ? formData.weight : 450, // Renamed to match backend
+                    pickup_x: 12.5,
+                    pickup_y: 34.0,
+                    dropoff_x: 88.2,
+                    dropoff_y: 15.7
+                }]),
+            });
+
+            if (!response.ok) {
+                // This will read Dev's exact error message from FastAPI
+                const errorData = await response.json();
+                console.error("FastAPI Validation Error:", JSON.stringify(errorData, null, 2));
+                throw new Error('Failed to broadcast task to mesh');
+            }
+
+            setSubmitStatus('success');
+            if (onSubmit) onSubmit(formData);
+
+            // Optional: Clear form or close modal after a short delay
+            setTimeout(() => {
+                if (onClose) onClose();
+            }, 1500);
+
+        } catch (error) {
+            console.error("API Error:", error);
+            setSubmitStatus('error');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleDraft = () => {
@@ -52,7 +104,6 @@ export function TaskIngestion({
 
     return (
         <div className="bg-zinc-950 min-h-screen flex items-center justify-center p-4 font-sans text-zinc-100">
-            {/* Modal Card */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-3xl shadow-2xl shadow-black/50 overflow-hidden">
 
                 {/* Header */}
@@ -192,19 +243,35 @@ export function TaskIngestion({
 
                 {/* Footer */}
                 <div className="bg-zinc-950/50 p-6 sm:p-8 border-t border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <button
-                        onClick={handleDraft}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-zinc-300 text-sm font-bold transition-colors"
-                    >
-                        <Save size={18} />
-                        Save to Drafts
-                    </button>
+                    <div className="flex items-center gap-4 w-full sm:w-auto">
+                        <button
+                            onClick={handleDraft}
+                            disabled={isSubmitting}
+                            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-zinc-300 text-sm font-bold transition-colors disabled:opacity-50"
+                        >
+                            <Save size={18} />
+                            Save to Drafts
+                        </button>
+                        {submitStatus === 'error' && <span className="text-red-500 text-xs font-bold">Network Error!</span>}
+                        {submitStatus === 'success' && <span className="text-emerald-500 text-xs font-bold">Task Broadcasted!</span>}
+                    </div>
+
                     <button
                         onClick={handleBroadcast}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 text-sm font-bold transition-colors shadow-lg shadow-blue-900/20"
+                        disabled={isSubmitting}
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 text-sm font-bold transition-colors shadow-lg shadow-blue-900/20 disabled:opacity-70 disabled:cursor-wait"
                     >
-                        Broadcast to AMR Auction Mesh
-                        <Send size={18} />
+                        {isSubmitting ? (
+                            <>
+                                Broadcasting...
+                                <Loader2 size={18} className="animate-spin" />
+                            </>
+                        ) : (
+                            <>
+                                Broadcast to AMR Auction Mesh
+                                <Send size={18} />
+                            </>
+                        )}
                     </button>
                 </div>
 

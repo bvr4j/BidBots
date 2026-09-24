@@ -15,17 +15,9 @@ export function AuditTrail() {
     const [activeFilter, setActiveFilter] = useState('All');
     const filters = ['All', 'Completed', 'Moving', 'Bidding', 'Draft'];
 
-    // --- STATE BUCKET FOR LIVE DATA ---
-    // In Phase 3, this will be populated by fetching historical logs from Supabase/FastAPI
-    const [records, setRecords] = useState<AuditRecord[]>([
-        { id: 'T-101', description: 'Medical Supplies Pallet', origin: 'Zone A, Dock 02', destination: 'Zone B, Rack 14', carrier: 'R1', payload: '450 kg', status: 'COMPLETED' },
-        { id: 'T-102', description: 'Precision Electronics Tote', origin: 'Zone B, Rack 08', destination: 'Zone C, Dispatch Chute 4', carrier: 'R2', payload: '120 kg', status: 'MOVING' },
-        { id: 'T-103', description: 'Priority Air Freight Crates', origin: 'Zone A, Station 2', destination: 'Zone C, Dispatch Bay 1', carrier: 'Unassigned', payload: '800 kg', status: 'BIDDING' },
-        { id: 'T-104', description: 'Automotive Spare Hubs', origin: 'Zone B, Aisle 02', destination: 'Zone C, Packaging Dock', carrier: 'R6', payload: '340 kg', status: 'MOVING' },
-        { id: 'T-105', description: 'Cold Chain Pharma Batch', origin: 'Zone A, Dock 01', destination: 'Zone B, Bay 04', carrier: 'Unassigned', payload: '600 kg', status: 'BIDDING' },
-        { id: 'T-106', description: 'Bulk Retail Packaging', origin: 'Zone A, Inbound 03', destination: 'Zone B, High-Bay 09', carrier: 'R7', payload: '210 kg', status: 'COMPLETED' },
-        { id: 'T-107', description: 'Emergency Aircraft Components', origin: 'Zone B, Rack 11', destination: 'Zone C, Bay 02', carrier: 'Unassigned', payload: '520 kg', status: 'DRAFT' },
-    ]);
+    // --- EMPTIED DYNAMIC STATE BUCKET ---
+    // Initialized to an empty array. Will be populated by Supabase/FastAPI in Phase 3
+    const [records, setRecords] = useState<AuditRecord[]>([]);
 
     // Dynamic filter logic
     const filteredRecords = activeFilter === 'All'
@@ -104,8 +96,8 @@ export function AuditTrail() {
                         <tbody className="divide-y divide-zinc-800/50">
                             {filteredRecords.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center text-zinc-500">
-                                        No records found matching "{activeFilter}".
+                                    <td colSpan={6} className="px-6 py-8 text-center text-zinc-500 bg-zinc-900/50">
+                                        No task history available. Awaiting mesh network activity...
                                     </td>
                                 </tr>
                             ) : (
