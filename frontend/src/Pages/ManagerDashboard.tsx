@@ -11,7 +11,8 @@ import {
   Bot,
   Activity,
   FileText,
-  Database
+  Database,
+  Bell
 } from 'lucide-react';
 
 import { FleetStatus } from '../components/FleetStatus';
@@ -21,6 +22,13 @@ import { TaskIngestion } from '../components/TaskIngestion';
 import { supabase } from '../lib/supabaseClient';
 
 type Tab = 'overall' | 'fleet' | 'bidding' | 'audit' | 'ingestion';
+
+interface NotificationData {
+  id: string;
+  message: string;
+  time: string;
+  unread: boolean;
+}
 
 interface TelemetryBot {
   id: string;
@@ -43,6 +51,18 @@ interface SwarmTask {
 export function ManagerDashboard() {
   const setView = useStore((state) => state.setView);
   const [activeTab, setActiveTab] = useState<Tab>('overall');
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationData[]>([]);
+
+  useEffect(() => {
+    const fetchManagerNotifications = async () => {
+      // TODO: Fetch notifications from Supabase real-time channel or FastAPI
+      // const data = await fetch(...);
+      // setNotifications(data);
+    };
+
+    fetchManagerNotifications();
+  }, []);
 
   // --- EMPTIED DYNAMIC STATE BUCKETS ---
   const [metrics, _setMetrics] = useState({
@@ -371,6 +391,48 @@ export function ManagerDashboard() {
           </div>
 
           <div className="flex items-center gap-3 pl-4">
+            <div className="relative">
+              <button
+                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                className="relative p-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
+              >
+                <Bell size={20} />
+                {notifications.some(n => n.unread) && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 border-2 border-zinc-900"></span>
+                )}
+              </button>
+
+              {isNotificationsOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
+                    <h3 className="text-sm font-semibold text-zinc-200">Notifications</h3>
+                    {notifications.length > 0 && (
+                      <button className="text-[10px] uppercase font-bold text-blue-400 hover:text-blue-300 transition-colors">
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-8 text-center text-xs text-zinc-500">
+                        No new alerts. Awaiting mesh telemetry...
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-zinc-800/50">
+                        {notifications.map((notif) => (
+                          <div key={notif.id} className={`p-4 hover:bg-zinc-900/50 transition-colors ${notif.unread ? 'bg-zinc-900/20' : ''}`}>
+                            <p className={`text-sm ${notif.unread ? 'text-zinc-200 font-medium' : 'text-zinc-400'}`}>
+                              {notif.message}
+                            </p>
+                            <p className="text-xs text-zinc-500 mt-1">{notif.time}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <button
               onClick={() => setActiveTab('ingestion')}
               className="flex items-center gap-2 px-3 py-1.5 border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-colors text-sm font-medium whitespace-nowrap"
