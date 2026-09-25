@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
@@ -26,19 +28,33 @@ try:
 except ModuleNotFoundError:
     from supabase_client import get_supabase_client
 
+try:
+    from backend.watchdog import fleet_watchdog_loop
+except ModuleNotFoundError:
+    from watchdog import fleet_watchdog_loop
+
 logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Startup sequence
     try:
         get_supabase_client()
         logger.info("Supabase client initialized successfully.")
     except Exception as exc:
         logger.warning("Failed to initialize Supabase client at startup: %s", exc)
-    yield
+        
+    # Launch the Watchdog in the background
+    watchdog_task = asyncio.create_task(fleet_watchdog_loop())
+    
+    yield  # The FastAPI server runs here
+    
+    # Shutdown sequence: safely kill the loop when the server stops
+    watchdog_task.cancel()
+    logger.info("Watchdog shut down cleanly.")
 
-
+    
 app = FastAPI(
     title="BidBots API",
     description="Edge-AI fleet coordination API",
