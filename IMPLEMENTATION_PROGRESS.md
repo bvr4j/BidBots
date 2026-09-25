@@ -27,7 +27,7 @@
    * Verify that the database successfully auto-archives completed tasks using the SQL trigger built in Phase 1 when Dev's endpoints change a status to 'completed'.
    * Monitor the Render server logs to ensure the cloud hosting can handle the high-frequency telemetry pings from the swarm without crashing or timing out.
 
-### Hasunu (Data Processing & Middleware) — [IN PROGRESS]
+### Hasunu (Data Processing & Middleware) — ~~[COMPLETED]~~
 * **Objective:** Build the "Watchdog" system.
   * Write a background task in FastAPI that constantly monitors the fleet_status table.
   * The Rule: If an active robot with an assigned task has not pinged the telemetry endpoint in over 10 seconds, the Watchdog must automatically mark the  robot as 'offline' and revert its current task back to 'pending' so the rest of the swarm can bid on it again.
