@@ -78,3 +78,21 @@ class TaskClaimPayload(BaseModel):
         if v != v:  # NaN check
             raise ValueError("Bid cost cannot be NaN")
         return round(v, 4)
+
+
+class TaskLoadCompletePayload(BaseModel):
+    """
+    Payload for floor worker confirming package has been loaded onto the robot.
+    Triggered via tablet when physical loading operation completes.
+    """
+    task_id: UUID = Field(..., description="Matches tasks.task_id (UUID)")
+    robot_id: str = Field(..., min_length=1, description="Robot that received the package")
+
+
+class TaskUnloadCompletePayload(BaseModel):
+    """
+    Payload for floor worker confirming package has been unloaded from the robot.
+    Triggered via tablet when physical delivery operation completes.
+    """
+    task_id: UUID = Field(..., description="Matches tasks.task_id (UUID)")
+    robot_id: str = Field(..., min_length=1, description="Robot that delivered the package")
