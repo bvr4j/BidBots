@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
-from backend.supabase_client import get_supabase_client
+from supabase_client import get_supabase_client
 
 # Safely import the broadcaster to alert the swarm of freed tasks
 try:
