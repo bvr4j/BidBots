@@ -9,17 +9,25 @@
   * Core REST API routes (`POST /upload-tasks`), package/task persistence, database state management, and edge broadcasting pipeline are implemented and verified.
 * **Phase 3 (Swarm Logic & Real-Time Telemetry):** [COMPLETED]
   * Building the telemetry bridge to receive live robot coordinates, process edge-mesh task claims, and stream database updates to the frontend dashboards.
-* **Phase 4 (Integration, Worker Handoff & Failsafes):** [PENDING]
-  * Introducing the human-in-the-loop endpoints and the "Watchdog" background tasks to handle dead robots.
+* **Phase 4 (Integration, Worker Handoff & Failsafes):** [COMPLETED]
+  * Human-in-the-loop endpoints (`POST /task/load-complete`, `POST /task/unload-complete`) implemented by Dev.
+  * Watchdog background task (10s timeout, task reversion, WebSocket re-broadcast) implemented by Hasunu.
 
 ---
 
 ## Phase 4 Task Allocations
 
-### Dev (Backend API) — [IN PROGRESS]
+### Dev (Backend API) — [COMPLETED]
 * **Objective:** Build the Human-Robot Interaction endpoints.
 * **Completed Work:**
-   * Build POST /task/load-complete and POST /task/unload-complete. These endpoints will be triggered by the Floor Worker's tablet when they physically     place or remove a box from the robot, updating the task status to 'in_transit' or 'completed'.
+   * Implemented `POST /task/load-complete` — transitions task from `assigned` → `in_transit`, records `loaded_at` timestamp.
+   * Implemented `POST /task/unload-complete` — transitions task from `in_transit` → `completed`, records `completed_at` timestamp.
+   * Both endpoints validate task existence, enforce correct state transitions (`assigned`→`in_transit` for load, `in_transit`→`completed` for unload), verify robot/task ownership, and use conditional updates (`.eq("status", expected)`) to prevent race conditions.
+   * Error handling: 404 (not found), 409 (invalid state/robot mismatch/concurrent modification), 422 (invalid UUID), 500 (DB failures).
+   * Added Pydantic schemas `TaskLoadCompletePayload` and `TaskUnloadCompletePayload` in `schemas.py`.
+   * Added comprehensive test coverage (22 tests) in `test_phase4_endpoints.py` covering success, validation, state transitions, robot verification, timestamps, conditional updates, DB failures, and race conditions.
+   * Fixed import path in `watchdog.py` for compatibility with test execution environment.
+   * Cleaned up duplicate `asynccontextmanager` import in `main.py`.
 
 ### Tanish (Database Engineering & State Integrity) [IN PROGRESS]
 * **Objective:** System stability and state verification.

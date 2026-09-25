@@ -1,6 +1,5 @@
 import asyncio
 from contextlib import asynccontextmanager
-from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
 import os
@@ -12,9 +11,9 @@ try:
 except ModuleNotFoundError:
     from broadcaster import manager, broadcast_new_tasks
 try:
-    from backend.schemas import TaskUpload, TelemetryPayload, TaskClaimPayload
+    from backend.schemas import TaskUpload, TelemetryPayload, TaskClaimPayload, TaskLoadCompletePayload, TaskUnloadCompletePayload
 except ModuleNotFoundError:
-    from schemas import TaskUpload, TelemetryPayload, TaskClaimPayload
+    from schemas import TaskUpload, TelemetryPayload, TaskClaimPayload, TaskLoadCompletePayload, TaskUnloadCompletePayload
 try:
     from backend.telemetry_processor import process_and_clean_telemetry
 except ModuleNotFoundError:
@@ -364,6 +363,196 @@ async def claim_task(claim: TaskClaimPayload):
     return {
         "status": "success",
         "message": f"Task {claim.task_id} successfully assigned to robot {claim.robot_id}.",
+        "task": updated_task,
+    }
+
+
+@app.post("/task/load-complete", status_code=status.HTTP_200_OK)
+async def load_complete(payload: TaskLoadCompletePayload):
+    """
+    Floor worker confirms the robot has physically loaded the package.
+    Transitions task from 'assigned' -> 'in_transit' and records loaded_at timestamp.
+    """
+    try:
+        supabase = get_supabase_client()
+    except Exception as exc:
+        logger.error("Failed to acquire Supabase client: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database service unavailable.",
+        )
+
+    # Verify task exists and is in correct state for loading
+    try:
+        task_res = (
+            supabase.table("tasks")
+            .select("status, assigned_robot_id")
+            .eq("task_id", str(payload.task_id))
+            .execute()
+        )
+    except Exception as exc:
+        logger.error("Error querying task status: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database query failed.",
+        )
+
+    if not task_res.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task {payload.task_id} not found.",
+        )
+
+    task = task_res.data[0]
+    current_status = task.get("status")
+    assigned_robot = task.get("assigned_robot_id")
+
+    if current_status != "assigned":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} cannot be loaded: current status is '{current_status}', expected 'assigned'.",
+        )
+
+    if assigned_robot != payload.robot_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} is assigned to robot '{assigned_robot}', not '{payload.robot_id}'.",
+        )
+
+    # Conditional update: only proceed if status is still 'assigned'
+    loaded_at = datetime.now(timezone.utc).isoformat()
+    update_payload = {
+        "status": "in_transit",
+        "loaded_at": loaded_at,
+    }
+
+    try:
+        update_res = (
+            supabase.table("tasks")
+            .update(update_payload)
+            .eq("task_id", str(payload.task_id))
+            .eq("status", "assigned")
+            .execute()
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to update task load completion for task %s: %s",
+            payload.task_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to persist load completion.",
+        )
+
+    if not update_res.data:
+        logger.warning(
+            "Task %s load-complete race condition detected during update.", payload.task_id
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} was modified concurrently.",
+        )
+
+    updated_task = update_res.data[0]
+    return {
+        "status": "success",
+        "message": f"Task {payload.task_id} marked as in_transit (package loaded).",
+        "task": updated_task,
+    }
+
+
+@app.post("/task/unload-complete", status_code=status.HTTP_200_OK)
+async def unload_complete(payload: TaskUnloadCompletePayload):
+    """
+    Floor worker confirms the robot has physically unloaded/delivered the package.
+    Transitions task from 'in_transit' -> 'completed' and records completed_at timestamp.
+    """
+    try:
+        supabase = get_supabase_client()
+    except Exception as exc:
+        logger.error("Failed to acquire Supabase client: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database service unavailable.",
+        )
+
+    # Verify task exists and is in correct state for unloading
+    try:
+        task_res = (
+            supabase.table("tasks")
+            .select("status, assigned_robot_id")
+            .eq("task_id", str(payload.task_id))
+            .execute()
+        )
+    except Exception as exc:
+        logger.error("Error querying task status: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database query failed.",
+        )
+
+    if not task_res.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task {payload.task_id} not found.",
+        )
+
+    task = task_res.data[0]
+    current_status = task.get("status")
+    assigned_robot = task.get("assigned_robot_id")
+
+    if current_status != "in_transit":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} cannot be unloaded: current status is '{current_status}', expected 'in_transit'.",
+        )
+
+    if assigned_robot != payload.robot_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} is assigned to robot '{assigned_robot}', not '{payload.robot_id}'.",
+        )
+
+    # Conditional update: only proceed if status is still 'in_transit'
+    completed_at = datetime.now(timezone.utc).isoformat()
+    update_payload = {
+        "status": "completed",
+        "completed_at": completed_at,
+    }
+
+    try:
+        update_res = (
+            supabase.table("tasks")
+            .update(update_payload)
+            .eq("task_id", str(payload.task_id))
+            .eq("status", "in_transit")
+            .execute()
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to update task unload completion for task %s: %s",
+            payload.task_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to persist unload completion.",
+        )
+
+    if not update_res.data:
+        logger.warning(
+            "Task %s unload-complete race condition detected during update.", payload.task_id
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Task {payload.task_id} was modified concurrently.",
+        )
+
+    updated_task = update_res.data[0]
+    return {
+        "status": "success",
+        "message": f"Task {payload.task_id} marked as completed (package delivered).",
         "task": updated_task,
     }
 

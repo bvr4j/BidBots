@@ -1,7 +1,11 @@
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
-from supabase_client import get_supabase_client
+
+try:
+    from backend.supabase_client import get_supabase_client
+except ModuleNotFoundError:
+    from supabase_client import get_supabase_client
 
 # Safely import the broadcaster to alert the swarm of freed tasks
 try:
