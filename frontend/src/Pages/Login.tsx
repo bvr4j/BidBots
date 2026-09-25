@@ -10,9 +10,9 @@ export function LoginView() {
     const [selectedRole, setSelectedRole] = useState<'regional' | 'manager' | 'worker'>('regional');
 
     // Defined first to fix the previous ordering error
-   const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
+    const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
         setRole(targetRole);
-       
+
         if (targetRole === 'worker') {
             setView('Worker');
         } else if (targetRole === 'regional') {
