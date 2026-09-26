@@ -88,24 +88,56 @@ def root():
     return {"message": "BidBots API is running"}
 
 
+# Stores the active Raspberry Pi WebSocket connection.
+# Browser connections are kept separate from the rover connection.
+rover_connection = None
+
+
 @app.websocket("/ws/gateway")
 async def websocket_gateway(websocket: WebSocket):
+    global rover_connection
+
     await manager.connect(websocket)
 
-    logger.info("Rover connected to /ws/gateway")
+    logger.info("WebSocket client connected to /ws/gateway")
 
     try:
         while True:
             message = await websocket.receive_text()
 
-            logger.info("Message received from rover: %s", message)
+            logger.info("Message received: %s", message)
+
+            # Raspberry Pi identifies itself when it connects.
+            if message == "HELLO_FROM_PI":
+                rover_connection = websocket
+                logger.info("Raspberry Pi registered as rover")
+                continue
+
+            # Messages from the browser are forwarded to the Raspberry Pi.
+            if rover_connection is not None:
+                await rover_connection.send_text(message)
+                logger.info("Forwarded to rover: %s", message)
+            else:
+                logger.warning(
+                    "No rover connected. Command not forwarded: %s",
+                    message,
+                )
 
     except WebSocketDisconnect:
-        logger.info("Rover disconnected from /ws/gateway")
+        logger.info("WebSocket disconnected from /ws/gateway")
+
+        if rover_connection == websocket:
+            rover_connection = None
+            logger.info("Raspberry Pi disconnected")
+
         manager.disconnect(websocket)
 
     except Exception as exc:
-        logger.error("Rover WebSocket error: %s", exc)
+        logger.error("WebSocket error: %s", exc)
+
+        if rover_connection == websocket:
+            rover_connection = None
+
         manager.disconnect(websocket)
 
 
