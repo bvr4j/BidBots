@@ -91,6 +91,7 @@ def root():
 # Stores the active Raspberry Pi WebSocket connection.
 # Browser connections are kept separate from the rover connection.
 rover_connection = None
+browser_connections = set()
 
 
 @app.websocket("/ws/gateway")
@@ -98,6 +99,8 @@ async def websocket_gateway(websocket: WebSocket):
     global rover_connection
 
     await manager.connect(websocket)
+
+    connection_type = None
 
     logger.info("WebSocket client connected to /ws/gateway")
 
@@ -107,38 +110,84 @@ async def websocket_gateway(websocket: WebSocket):
 
             logger.info("Message received: %s", message)
 
-            # Raspberry Pi identifies itself when it connects.
+            # Raspberry Pi identifies itself.
             if message == "HELLO_FROM_PI":
                 rover_connection = websocket
+                connection_type = "rover"
                 logger.info("Raspberry Pi registered as rover")
                 continue
 
-            # Messages from the browser are forwarded to the Raspberry Pi.
-            if rover_connection is not None:
-                await rover_connection.send_text(message)
-                logger.info("Forwarded to rover: %s", message)
-            else:
-                logger.warning(
-                    "No rover connected. Command not forwarded: %s",
-                    message,
-                )
+            # Browser identifies itself.
+            if message == "HELLO_FROM_BROWSER":
+                browser_connections.add(websocket)
+                connection_type = "browser"
+                logger.info("Browser registered")
+                continue
+
+            # Raspberry Pi -> Browser
+            if connection_type == "rover":
+                logger.info("Message from rover: %s", message)
+
+                for browser in list(browser_connections):
+                    try:
+                        await browser.send_text(message)
+                    except Exception as exc:
+                        logger.warning(
+                            "Failed to send rover message to browser: %s",
+                            exc,
+                        )
+                        browser_connections.discard(browser)
+
+                continue
+
+            # Browser -> Raspberry Pi
+            if connection_type == "browser":
+                if rover_connection is not None:
+                    try:
+                        await rover_connection.send_text(message)
+                        logger.info(
+                            "Forwarded browser command to rover: %s",
+                            message,
+                        )
+                    except Exception as exc:
+                        logger.error(
+                            "Failed to forward command to rover: %s",
+                            exc,
+                        )
+                        if rover_connection == websocket:
+                            rover_connection = None
+                else:
+                    logger.warning(
+                        "No rover connected. Command not forwarded: %s",
+                        message,
+                    )
 
     except WebSocketDisconnect:
         logger.info("WebSocket disconnected from /ws/gateway")
 
-        if rover_connection == websocket:
-            rover_connection = None
+        if connection_type == "rover":
+            if rover_connection == websocket:
+                rover_connection = None
             logger.info("Raspberry Pi disconnected")
+
+        elif connection_type == "browser":
+            browser_connections.discard(websocket)
+            logger.info("Browser disconnected")
 
         manager.disconnect(websocket)
 
     except Exception as exc:
         logger.error("WebSocket error: %s", exc)
 
-        if rover_connection == websocket:
-            rover_connection = None
+        if connection_type == "rover":
+            if rover_connection == websocket:
+                rover_connection = None
+
+        elif connection_type == "browser":
+            browser_connections.discard(websocket)
 
         manager.disconnect(websocket)
+
 
 
 @app.get("/health")
