@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { User, Lock, ArrowRight } from 'lucide-react';
 import { useStore } from '../store';
 import { Logo } from '../components/Logo';
+import { supabase } from '../lib/supabaseClient';
+import Particles from 'react-tsparticles';
+import { loadSlim } from 'tsparticles-slim';
 
 export function LoginView() {
     const { setRole, setView } = useStore();
-    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [selectedRole, setSelectedRole] = useState<'regional' | 'manager' | 'worker'>('regional');
 
+<<<<<<< HEAD
     // Defined first to fix the previous ordering error
     const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
         setRole(targetRole);
@@ -19,17 +22,126 @@ export function LoginView() {
             setView('Regional');
         } else {
             setView('Manager');
+=======
+    const particlesInit = useCallback(async (engine: any) => {
+        await loadSlim(engine);
+    }, []);
+
+    const particlesOptions: any = {
+        background: {
+            color: {
+                value: "transparent",
+            },
+        },
+        fpsLimit: 60,
+        interactivity: {
+            events: {
+                onHover: {
+                    enable: true,
+                    mode: "grab",
+                },
+            },
+            modes: {
+                grab: {
+                    distance: 140,
+                    links: {
+                        opacity: 0.5,
+                    },
+                },
+            },
+        },
+        particles: {
+            color: {
+                value: "#3b82f6", // tailwind blue-500
+            },
+            links: {
+                color: "#3f3f46", // tailwind zinc-700
+                distance: 150,
+                enable: true,
+                opacity: 0.4,
+                width: 1,
+            },
+            move: {
+                direction: "none",
+                enable: true,
+                outModes: {
+                    default: "bounce",
+                },
+                random: false,
+                speed: 0.8,
+                straight: false,
+            },
+            number: {
+                density: {
+                    enable: true,
+                    area: 800,
+                },
+                value: 60,
+            },
+            opacity: {
+                value: 0.5,
+            },
+            shape: {
+                type: "circle",
+            },
+            size: {
+                value: { min: 1, max: 3 },
+            },
+        },
+        detectRetina: true,
+    };
+
+    const handleLoginSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        try {
+            const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+            });
+
+            if (authError) throw authError;
+
+            if (authData.user) {
+                const { data: profileData, error: profileError } = await supabase
+                    .from('profiles')
+                    .select('role')
+                    .eq('id', authData.user.id)
+                    .single();
+
+                if (profileError) throw profileError;
+
+                const dbRole = profileData.role;
+                if (dbRole === 'floor_worker') {
+                    setRole('worker');
+                    setView('Worker');
+                } else if (dbRole === 'regional_manager') {
+                    setRole('regional');
+                    setView('Regional');
+                } else if (dbRole === 'warehouse_manager') {
+                    setRole('manager');
+                    setView('Manager');
+                } else {
+                    console.error('Unknown role:', dbRole);
+                }
+            }
+        } catch (error) {
+            console.error('Login failed:', error);
+            alert('Login failed. Please check your credentials.');
+>>>>>>> f58a366 (Fix: Fixed frontend and supabase connection issue)
         }
     };
 
-    const handleLoginSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        loginAs(selectedRole);
-    };
-
     return (
-        <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4 font-sans">
-            <div className="w-full max-w-[420px] bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
+        <div className="relative min-h-screen bg-zinc-950 flex items-center justify-center p-4 font-sans overflow-hidden">
+            <Particles
+                id="tsparticles"
+                init={particlesInit}
+                options={particlesOptions}
+                className="absolute inset-0 z-0"
+            />
+            
+            <div className="relative z-10 w-full max-w-[420px] bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
 
                 {/* Logo Section */}
                 <div className="flex justify-center mb-10 text-center">
@@ -43,35 +155,19 @@ export function LoginView() {
                 {/* Login Form */}
                 <form onSubmit={handleLoginSubmit} className="space-y-6">
 
-                    {/* Role Selection */}
+                    {/* Email Input */}
                     <div>
                         <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
-                            Role
-                        </label>
-                        <select
-                            value={selectedRole}
-                            onChange={(e) => setSelectedRole(e.target.value as 'regional' | 'manager' | 'worker')}
-                            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
-                        >
-                            <option value="regional">Regional Manager</option>
-                            <option value="manager">Warehouse Manager</option>
-                            <option value="worker">Worker</option>
-                        </select>
-                    </div>
-
-                    {/* Username Input */}
-                    <div>
-                        <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">
-                            Username
+                            Email
                         </label>
                         <div className="relative">
                             <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
-                                type="text"
+                                type="email"
                                 required
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                placeholder="Username"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="Email"
                                 className="w-full pl-9 pr-4 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-blue-500"
                             />
                         </div>

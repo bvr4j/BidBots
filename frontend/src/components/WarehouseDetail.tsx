@@ -35,6 +35,39 @@ export function WarehouseDetail({ warehouseId, warehouseName }: { warehouseId: s
   const [isSystemOnline, setIsSystemOnline] = useState<boolean>(false);
   const [capacity, setCapacity] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [managerName, setManagerName] = useState<string | null>(null);
+  const [managerEmail, setManagerEmail] = useState<string | null>(null);
+  const [isManagerLoading, setIsManagerLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchManagerName = async () => {
+      try {
+        setIsManagerLoading(true);
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('full_name, email')
+          .eq('warehouse_id', warehouseId)
+          .eq('role', 'warehouse_manager')
+          .single();
+
+        if (error) {
+          console.error(error);
+        }
+
+        if (data) {
+          setManagerName(data.full_name);
+          setManagerEmail(data.email);
+        }
+      } catch (err) {
+        console.error('Error fetching manager name:', err);
+      } finally {
+        setIsManagerLoading(false);
+      }
+    };
+    if (warehouseId) {
+      fetchManagerName();
+    }
+  }, [warehouseId]);
 
   useEffect(() => {
     const fetchWarehouseData = async () => {
@@ -132,8 +165,17 @@ export function WarehouseDetail({ warehouseId, warehouseName }: { warehouseId: s
                 </div>
               </div>
             </div>
+          ) : isManagerLoading ? (
+            <div className="text-sm text-zinc-500">Loading...</div>
+          ) : managerName ? (
+            <div>
+              <div className="font-bold text-lg text-white">{managerName}</div>
+              {managerEmail && (
+                <div className="text-sm text-gray-400 mt-0.5">{managerEmail}</div>
+              )}
+            </div>
           ) : (
-            <div className="text-sm text-zinc-500">Manager details unavailable</div>
+            <div className="text-sm text-zinc-500">Manager Unassigned</div>
           )}
         </div>
       </div>
