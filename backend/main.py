@@ -91,11 +91,21 @@ def root():
 @app.websocket("/ws/gateway")
 async def websocket_gateway(websocket: WebSocket):
     await manager.connect(websocket)
+
+    logger.info("Rover connected to /ws/gateway")
+
     try:
         while True:
-            # Keeps the connection alive waiting for Raspberry Pi messages
-            _ = await websocket.receive_text()
+            message = await websocket.receive_text()
+
+            logger.info("Message received from rover: %s", message)
+
     except WebSocketDisconnect:
+        logger.info("Rover disconnected from /ws/gateway")
+        manager.disconnect(websocket)
+
+    except Exception as exc:
+        logger.error("Rover WebSocket error: %s", exc)
         manager.disconnect(websocket)
 
 
