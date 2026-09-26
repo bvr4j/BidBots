@@ -52,7 +52,7 @@ export function ManagerDashboard() {
   const setView = useStore((state) => state.setView);
   const [activeTab, setActiveTab] = useState<Tab>('overall');
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationData[]>([]);
+  const [notifications, _setNotifications] = useState<NotificationData[]>([]);
 
   useEffect(() => {
     const fetchManagerNotifications = async () => {
@@ -75,6 +75,7 @@ export function ManagerDashboard() {
 
   const [bots, setBots] = useState<TelemetryBot[]>([]);
   const [tasks, _setTasks] = useState<SwarmTask[]>([]);
+  const [managerInfo, _setManagerInfo] = useState({ hubName: '' });
 
   // --- REAL-TIME SUPABASE CONNECTION ---
   useEffect(() => {
@@ -220,8 +221,13 @@ export function ManagerDashboard() {
           </button>
         </div>
 
-        <div className="p-6 grid grid-cols-3 gap-6 flex-1">
-          {/* PENDING COLUMN */}
+        {tasks.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="text-center text-zinc-500">No active tasks found. Awaiting mesh telemetry...</div>
+          </div>
+        ) : (
+          <div className="p-6 grid grid-cols-3 gap-6 flex-1">
+            {/* PENDING COLUMN */}
           <div className="bg-zinc-950 border border-zinc-800 rounded-lg flex flex-col">
             <div className="p-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
               <span className="text-xs font-bold text-zinc-400">PENDING / BIDDING</span>
@@ -312,7 +318,8 @@ export function ManagerDashboard() {
               ))}
             </div>
           </div>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -368,7 +375,7 @@ export function ManagerDashboard() {
         <header className="h-16 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between px-6 shrink-0 z-10 relative">
           <div className="flex-1 flex items-center gap-4">
             <div className="hidden lg:flex items-center gap-2 text-sm text-zinc-500 font-medium mr-2">
-              <span>Warehouse Hub-03</span>
+              <span>{managerInfo.hubName || 'Unassigned Hub'}</span>
               <span>/</span>
               <span>Operations</span>
               <span>/</span>

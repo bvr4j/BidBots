@@ -12,28 +12,24 @@
 * **Phase 4 (Integration, Worker Handoff & Failsafes):** [COMPLETED]
   * Human-in-the-loop endpoints (`POST /task/load-complete`, `POST /task/unload-complete`) implemented by Dev.
   * Watchdog background task (10s timeout, task reversion, WebSocket re-broadcast) implemented by Hasunu.
-
+* **Phase 5 (Testing, Deployment & Polish):** [IN PROGRESS]
+  * Hackathon readiness, UI polish, edge-case testing, and final cloud scaling.
 ---
 
-## Phase 4 Task Allocations
+## Phase 5 Task Allocations (The Final Sprint)
 
-### Dev (Backend API) — [COMPLETED]
-* **Objective:** Build the Human-Robot Interaction endpoints.
-* **Completed Work:**
-   * Implemented `POST /task/load-complete` — transitions task from `assigned` → `in_transit`, records `loaded_at` timestamp.
-   * Implemented `POST /task/unload-complete` — transitions task from `in_transit` → `completed`, records `completed_at` timestamp.
-   * Both endpoints validate task existence, enforce correct state transitions (`assigned`→`in_transit` for load, `in_transit`→`completed` for unload), verify robot/task ownership, and use conditional updates (`.eq("status", expected)`) to prevent race conditions.
-   * Error handling: 404 (not found), 409 (invalid state/robot mismatch/concurrent modification), 422 (invalid UUID), 500 (DB failures).
-   * Added Pydantic schemas `TaskLoadCompletePayload` and `TaskUnloadCompletePayload` in `schemas.py`.
-   * Added comprehensive test coverage (22 tests) in `test_phase4_endpoints.py` covering success, validation, state transitions, robot verification, timestamps, conditional updates, DB failures, and race conditions.
-   * Fixed import path in `watchdog.py` for compatibility with test execution environment.
-   * Cleaned up duplicate `asynccontextmanager` import in `main.py`.
+### Dev & Hasunu (Backend Stress Testing) — [IN PROGRESS]
+* **Objective:** Ensure server stability under load.
+* **Requirements:**
+   * Use a script or Postman to simulate 10 robots sending telemetry to the Render server at the exact same time.
+   * Verify that the Watchdog doesn't accidentally kill active tasks during high-traffic spikes.
 
-### Tanish (Database Engineering & State Integrity) [IN PROGRESS]
-* **Objective:** System stability and state verification.
+### Tanish (Cloud Optimization & Pitch Prep) — [IN PROGRESS]
+* **Objective:** Database optimization and presentation readiness.
 * **Requirements:** 
-   * Verify that the database successfully auto-archives completed tasks using the SQL trigger built in Phase 1 when Dev's endpoints change a status to 'completed'.
-   * Monitor the Render server logs to ensure the cloud hosting can handle the high-frequency telemetry pings from the swarm without crashing or timing out.
+   * Monitor Render CPU/Memory usage during the stress test.
+   * Clear out all the "dummy" test data from the Supabase tables so the database is perfectly clean for the live judges' demo.
+   * Export the final Database Schema diagram from Supabase to include in the team's presentation slides.
 
 ### Hasunu (Data Processing & Middleware) — ~~[COMPLETED]~~
 * **Objective:** Build the "Watchdog" system.

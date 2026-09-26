@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useStore } from '../store';
 import {
   Search,
@@ -15,6 +15,7 @@ import {
   Battery,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { supabase } from '../lib/supabaseClient';
 
 interface AlertData {
   id: string;
@@ -35,6 +36,10 @@ interface IncomingBotData {
 }
 
 const WorkerDashboard = () => {
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [_notifications, _setNotifications] = useState([]);
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const setView = useStore((state) => state.setView);
 
@@ -47,11 +52,137 @@ const WorkerDashboard = () => {
     id: '',
     role: '',
     zone: '',
-    station: ''
+    station: '',
+    hubId: ''
   });
 
   const [swarmConsensus, _setSwarmConsensus] = useState<number>(0);
   const [isMeshOnline, _setIsMeshOnline] = useState<boolean>(false);
+  const [isActionLoading, setIsActionLoading] = useState<boolean>(false);
+
+  const handleSummonBot = async () => {
+    try {
+      setIsActionLoading(true);
+      const res = await fetch('https://bidbots.onrender.com/summon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ zone: workerInfo.zone })
+      });
+      if (!res.ok) throw new Error('Failed to summon bot');
+      alert('Bot summoned successfully!');
+    } catch (err) {
+      console.error(err);
+      alert('Network error summoning bot');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleClearDeadlock = async () => {
+    if (!criticalAlert) return;
+    try {
+      setIsActionLoading(true);
+      const res = await fetch('https://bidbots.onrender.com/alert/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botId: criticalAlert.botId })
+      });
+      if (!res.ok) throw new Error('Failed to clear deadlock');
+      _setCriticalAlert(null);
+    } catch (err) {
+      console.error(err);
+      alert('Network error clearing deadlock');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleLoadComplete = async () => {
+    if (!incomingBot) return;
+    try {
+      setIsActionLoading(true);
+      const res = await fetch('https://bidbots.onrender.com/task/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botId: incomingBot.botId })
+      });
+      if (!res.ok) throw new Error('Failed to complete load');
+      _setIncomingBot(null);
+    } catch (err) {
+      console.error(err);
+      alert('Network error completing load');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleUnloadComplete = async () => {
+    if (!incomingBot) return;
+    try {
+      setIsActionLoading(true);
+      const res = await fetch('https://bidbots.onrender.com/task/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botId: incomingBot.botId })
+      });
+      if (!res.ok) throw new Error('Failed to complete unload');
+      _setIncomingBot(null);
+    } catch (err) {
+      console.error(err);
+      alert('Network error completing unload');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!workerInfo.zone) return;
+
+    const channel = supabase
+      .channel('worker_telemetry')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'bot_telemetry', filter: `destination=eq.${workerInfo.zone}` },
+        (payload) => {
+          const data = payload.new as any;
+          _setIncomingBot({
+            botId: data.bot_id || 'UNKNOWN',
+            battery: data.battery_level || 100,
+            etaSeconds: data.eta_seconds || 60,
+            distance: data.distance || 10,
+            speed: data.speed || 1.5,
+            payloadCapacity: data.payload_capacity || 50
+          });
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          _setIsMeshOnline(true);
+        } else {
+          _setIsMeshOnline(false);
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [workerInfo.zone]);
+
+  const handleForceSync = async () => {
+    if (isSyncing) return; // Prevent spam clicks
+
+    setIsSyncing(true);
+    setSidebarOpen(false); // Still closes the drawer on mobile
+
+    try {
+      // Placeholder for your live backend telemetry fetch
+      await new Promise(resolve => setTimeout(resolve, 800));
+    } catch (error) {
+      console.error("Mesh sync failed:", error);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans flex flex-col overflow-hidden">
@@ -67,7 +198,7 @@ const WorkerDashboard = () => {
           </button>
 
           <div className="hidden lg:flex items-center gap-2 text-sm text-zinc-500 font-medium mr-2">
-            <span className="hover:text-zinc-200 cursor-pointer transition-colors">Warehouse Hub-03</span>
+            <span className="hover:text-zinc-200 cursor-pointer transition-colors">{workerInfo.hubId || 'Hub Unassigned'}</span>
             <span>/</span>
             <span className="hover:text-zinc-200 cursor-pointer transition-colors">{workerInfo.zone || 'Zone'}</span>
             <span>/</span>
@@ -93,13 +224,35 @@ const WorkerDashboard = () => {
 
         <div className="flex items-center gap-3 pl-4">
           {/* Moved button to header to match ManagerDashboard placement */}
-          <button className="flex items-center gap-2 px-3 py-1.5 border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-colors text-sm font-medium whitespace-nowrap">
-            🤖 Summon BidBot
+          <button disabled={isActionLoading} onClick={handleSummonBot} className="flex items-center gap-2 px-3 py-1.5 border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-colors text-sm font-medium whitespace-nowrap disabled:opacity-50">
+            🤖 {isActionLoading ? 'Processing...' : 'Summon BidBot'}
           </button>
 
-          <button className="relative p-2 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-full transition-colors">
-            <Bell className="w-5 h-5" />
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+              className="relative p-2 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-full transition-colors"
+            >
+              <Bell className="w-5 h-5" />
+            </button>
+
+            {isNotificationsOpen && (
+              <div className="absolute right-0 mt-2 w-80 bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+                  <h3 className="text-sm font-semibold text-zinc-200">Alerts</h3>
+                  <button
+                    onClick={() => _setNotifications([])}
+                    className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+                  >
+                    Mark all read
+                  </button>
+                </div>
+                <div className="p-6 text-center text-zinc-500 text-sm">
+                  No new alerts. Awaiting mesh telemetry...
+                </div>
+              </div>
+            )}
+          </div>
 
           {workerInfo.id && (
             <div className="flex items-center pl-4 border-l border-zinc-800 cursor-pointer hover:bg-zinc-800/50 py-1 px-2 rounded transition-colors">
@@ -128,9 +281,13 @@ const WorkerDashboard = () => {
             <div className="mb-8">
               <h3 className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold mb-3 px-2">Terminal Navigation</h3>
               <div className="space-y-1">
-                <button className="w-full flex items-center px-3 py-2 text-sm font-medium rounded bg-blue-600 text-white shadow-md transition-colors">
-                  <TerminalSquare className="w-4 h-4 mr-3" />
-                  Floor Operator Station
+                <button
+                  onClick={handleForceSync}
+                  disabled={isSyncing}
+                  className="w-full flex items-center px-3 py-2 text-sm font-medium rounded bg-blue-600 text-white shadow-md transition-all duration-200 disabled:bg-blue-800"
+                >
+                  <TerminalSquare className={`w-4 h-4 mr-3 ${isSyncing ? 'animate-pulse text-blue-300' : ''}`} />
+                  {isSyncing ? 'Syncing Mesh...' : 'Floor Operator Station'}
                 </button>
               </div>
             </div>
@@ -236,8 +393,8 @@ const WorkerDashboard = () => {
                       <p className="text-xs text-red-400/80 mt-0.5">Location: {criticalAlert.location} • <span className="font-semibold text-red-300">{criticalAlert.details}</span></p>
                     </div>
                   </div>
-                  <button className="mt-4 sm:mt-0 px-4 py-1.5 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-500/20 transition-colors font-bold text-sm tracking-wide whitespace-nowrap">
-                    Clear Deadlock & Release
+                  <button disabled={isActionLoading} onClick={handleClearDeadlock} className="mt-4 sm:mt-0 px-4 py-1.5 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-500/20 transition-colors font-bold text-sm tracking-wide whitespace-nowrap disabled:opacity-50">
+                    {isActionLoading ? 'Processing...' : 'Clear Deadlock & Release'}
                   </button>
                 </div>
               </div>
@@ -290,16 +447,16 @@ const WorkerDashboard = () => {
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-4 relative z-10">
-                    <button className="flex-1 group relative overflow-hidden rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors p-4">
+                    <button disabled={isActionLoading} onClick={handleLoadComplete} className="flex-1 group relative overflow-hidden rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors p-4 disabled:opacity-50">
                       <div className="flex items-center justify-center relative z-10">
                         <Check className="w-5 h-5 mr-2 text-emerald-400" />
-                        <span className="font-semibold text-emerald-400 tracking-wide">[ ✓ Load Complete ]</span>
+                        <span className="font-semibold text-emerald-400 tracking-wide">{isActionLoading ? '[ Processing... ]' : '[ ✓ Load Complete ]'}</span>
                       </div>
                     </button>
-                    <button className="flex-1 group relative overflow-hidden rounded-lg bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 transition-colors p-4">
+                    <button disabled={isActionLoading} onClick={handleUnloadComplete} className="flex-1 group relative overflow-hidden rounded-lg bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 transition-colors p-4 disabled:opacity-50">
                       <div className="flex items-center justify-center relative z-10">
                         <Check className="w-5 h-5 mr-2 text-blue-400" />
-                        <span className="font-semibold text-blue-400 tracking-wide">[ ✓ Unload Complete ]</span>
+                        <span className="font-semibold text-blue-400 tracking-wide">{isActionLoading ? '[ Processing... ]' : '[ ✓ Unload Complete ]'}</span>
                       </div>
                     </button>
                   </div>
