@@ -1,4 +1,5 @@
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
@@ -87,7 +88,6 @@ app.add_middleware(
 def root():
     return {"message": "BidBots API is running"}
 
-
 # Stores the active Raspberry Pi WebSocket connection.
 # Browser connections are kept separate from the rover connection.
 rover_connection = None
@@ -106,87 +106,181 @@ async def websocket_gateway(websocket: WebSocket):
 
     try:
         while True:
-            message = await websocket.receive_text()
+            raw_message = await websocket.receive_text()
 
-            logger.info("Message received: %s", message)
+            logger.info("Message received: %s", raw_message)
 
-            # Raspberry Pi identifies itself.
-            if message == "HELLO_FROM_PI":
+            # Convert incoming JSON text into a Python dictionary.
+            try:
+                message = json.loads(raw_message)
+            except json.JSONDecodeError:
+                logger.warning("Invalid JSON received: %s", raw_message)
+                continue
+
+            message_type = message.get("type")
+
+            # -------------------------------------------------
+            # Raspberry Pi registration
+            # -------------------------------------------------
+            if (
+                message_type == "register"
+                and message.get("device") == "rover"
+            ):
                 rover_connection = websocket
                 connection_type = "rover"
-                logger.info("Raspberry Pi registered as rover")
+
+                logger.info(
+                    "Raspberry Pi registered as rover: %s",
+                    message.get("id")
+                )
+
+                # Send confirmation back to Raspberry Pi.
+                response = {
+                    "type": "registration",
+                    "status": "success",
+                    "device": "rover"
+                }
+
+                await websocket.send_text(
+                    json.dumps(response)
+                )
+
                 continue
 
-            # Browser identifies itself.
-            if message == "HELLO_FROM_BROWSER":
+            # -------------------------------------------------
+            # Browser registration
+            # -------------------------------------------------
+            if message_type == "browser_register":
+
                 browser_connections.add(websocket)
                 connection_type = "browser"
+
                 logger.info("Browser registered")
+
+                # Send confirmation back to browser.
+                response = {
+                    "type": "registration",
+                    "status": "success",
+                    "device": "browser"
+                }
+
+                await websocket.send_text(
+                    json.dumps(response)
+                )
+
                 continue
 
+            # -------------------------------------------------
             # Raspberry Pi -> Browser
+            # -------------------------------------------------
             if connection_type == "rover":
-                logger.info("Message from rover: %s", message)
+
+                logger.info(
+                    "Message from rover: %s",
+                    message
+                )
 
                 for browser in list(browser_connections):
+
                     try:
-                        await browser.send_text(message)
+                        await browser.send_text(
+                            json.dumps(message)
+                        )
+
                     except Exception as exc:
+
                         logger.warning(
                             "Failed to send rover message to browser: %s",
-                            exc,
+                            exc
                         )
+
                         browser_connections.discard(browser)
 
                 continue
 
+            # -------------------------------------------------
             # Browser -> Raspberry Pi
+            # -------------------------------------------------
             if connection_type == "browser":
-                if rover_connection is not None:
-                    try:
-                        await rover_connection.send_text(message)
-                        logger.info(
-                            "Forwarded browser command to rover: %s",
-                            message,
+
+                if message_type == "command":
+
+                    if rover_connection is not None:
+
+                        try:
+
+                            await rover_connection.send_text(
+                                json.dumps(message)
+                            )
+
+                            logger.info(
+                                "Forwarded browser command to rover: %s",
+                                message
+                            )
+
+                        except Exception as exc:
+
+                            logger.error(
+                                "Failed to forward command to rover: %s",
+                                exc
+                            )
+
+                            if rover_connection is not None:
+                                rover_connection = None
+
+                    else:
+
+                        logger.warning(
+                            "No rover connected. "
+                            "Command not forwarded: %s",
+                            message
                         )
-                    except Exception as exc:
-                        logger.error(
-                            "Failed to forward command to rover: %s",
-                            exc,
-                        )
-                        if rover_connection == websocket:
-                            rover_connection = None
-                else:
-                    logger.warning(
-                        "No rover connected. Command not forwarded: %s",
-                        message,
-                    )
+
+                continue
 
     except WebSocketDisconnect:
-        logger.info("WebSocket disconnected from /ws/gateway")
+
+        logger.info(
+            "WebSocket disconnected from /ws/gateway"
+        )
 
         if connection_type == "rover":
+
             if rover_connection == websocket:
                 rover_connection = None
-            logger.info("Raspberry Pi disconnected")
+
+            logger.info(
+                "Raspberry Pi disconnected"
+            )
 
         elif connection_type == "browser":
+
             browser_connections.discard(websocket)
-            logger.info("Browser disconnected")
+
+            logger.info(
+                "Browser disconnected"
+            )
 
         manager.disconnect(websocket)
 
     except Exception as exc:
-        logger.error("WebSocket error: %s", exc)
+
+        logger.error(
+            "WebSocket error: %s",
+            exc
+        )
 
         if connection_type == "rover":
+
             if rover_connection == websocket:
                 rover_connection = None
 
         elif connection_type == "browser":
+
             browser_connections.discard(websocket)
 
         manager.disconnect(websocket)
+
 
 
 
