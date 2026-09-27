@@ -11,18 +11,6 @@ export function LoginView() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
-<<<<<<< HEAD
-    // Defined first to fix the previous ordering error
-    const loginAs = (targetRole: 'manager' | 'regional' | 'worker') => {
-        setRole(targetRole);
-
-        if (targetRole === 'worker') {
-            setView('Worker');
-        } else if (targetRole === 'regional') {
-            setView('Regional');
-        } else {
-            setView('Manager');
-=======
     const particlesInit = useCallback(async (engine: any) => {
         await loadSlim(engine);
     }, []);
@@ -93,7 +81,7 @@ export function LoginView() {
 
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         try {
             const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
                 email,
@@ -128,7 +116,6 @@ export function LoginView() {
         } catch (error) {
             console.error('Login failed:', error);
             alert('Login failed. Please check your credentials.');
->>>>>>> f58a366 (Fix: Fixed frontend and supabase connection issue)
         }
     };
 
@@ -140,7 +127,7 @@ export function LoginView() {
                 options={particlesOptions}
                 className="absolute inset-0 z-0"
             />
-            
+
             <div className="relative z-10 w-full max-w-[420px] bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
 
                 {/* Logo Section */}
