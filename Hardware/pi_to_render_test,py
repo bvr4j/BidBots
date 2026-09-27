@@ -1,0 +1,54 @@
+import asyncio
+import websockets
+import json
+
+SERVER_URL = "wss://bidbots.onrender.com/ws/gateway"
+
+
+async def main():
+
+    print("Connecting to Render...")
+
+    async with websockets.connect(SERVER_URL) as websocket:
+
+        print("CONNECTED TO RENDER")
+
+        # Register this connection as the rover
+        registration = {
+            "type": "register",
+            "device": "rover",
+            "id": "rover-test"
+        }
+
+        await websocket.send(json.dumps(registration))
+
+        print("Sent:", registration)
+
+        # Receive Render's response
+        response = await websocket.recv()
+
+        print("Received from Render:", response)
+
+        # Send test messages manually
+        while True:
+
+            message = input("Enter message to Render (or quit): ")
+
+            if message.lower() == "quit":
+                break
+
+            data = {
+                "type": "test",
+                "message": message
+            }
+
+            await websocket.send(json.dumps(data))
+
+            print("Sent to Render:", data)
+
+
+try:
+    asyncio.run(main())
+
+except KeyboardInterrupt:
+    print("\nTest stopped.")
