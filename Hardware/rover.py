@@ -1,32 +1,16 @@
-from gpiozero import Motor, DistanceSensor
-from time import sleep
+import time
 
-
-# =========================
-# MOTOR SETUP
-# =========================
-
-# Left motor
-left_motor = Motor(
-    forward=17,
-    backward=18
+from motor_controller import (
+    forward,
+    backward,
+    left,
+    right,
+    stop,
 )
 
-# Right motor
-right_motor = Motor(
-    forward=22,
-    backward=23
-)
-
-
-# =========================
-# ULTRASONIC SENSOR
-# =========================
-
-sensor = DistanceSensor(
-    echo=25,
-    trigger=24,
-    max_distance=2
+from ultrasonic import (
+    get_distance_cm,
+    close as close_ultrasonic,
 )
 
 
@@ -34,98 +18,90 @@ sensor = DistanceSensor(
 # SETTINGS
 # =========================
 
-OBSTACLE_DISTANCE = 0.30   # 30 cm
+OBSTACLE_DISTANCE_CM = 30.0
+
 REVERSE_TIME = 0.4
 TURN_TIME = 0.6
 
-
-# =========================
-# MOTOR FUNCTIONS
-# =========================
-
-def forward():
-    left_motor.forward()
-    right_motor.forward()
-
-
-def backward():
-    left_motor.backward()
-    right_motor.backward()
-
-
-def stop():
-    left_motor.stop()
-    right_motor.stop()
-
-
-def turn_left():
-    left_motor.backward()
-    right_motor.forward()
-
-
-def turn_right():
-    left_motor.forward()
-    right_motor.backward()
+CHECK_INTERVAL = 0.1
 
 
 # =========================
-# MAIN ROVER LOOP
+# AUTONOMOUS ROVER
 # =========================
 
-print("Obstacle Avoiding Rover Started")
+def run_autonomous_rover():
 
-try:
+    print("==============================")
+    print("AUTONOMOUS ROVER STARTED")
+    print("==============================")
 
-    while True:
+    try:
 
-        distance = sensor.distance
+        while True:
 
-        print("Distance: {:.2f} m".format(distance))
+            distance_cm = get_distance_cm()
 
-        # -------------------------
-        # NO OBSTACLE
-        # -------------------------
+            print(
+                f"Distance: {distance_cm:.1f} cm"
+            )
 
-        if distance > OBSTACLE_DISTANCE:
+            # -------------------------
+            # NO OBSTACLE
+            # -------------------------
 
-            forward()
+            if distance_cm > OBSTACLE_DISTANCE_CM:
 
-        # -------------------------
-        # OBSTACLE DETECTED
-        # -------------------------
+                forward()
 
-        else:
+            # -------------------------
+            # OBSTACLE DETECTED
+            # -------------------------
 
-            print("Obstacle detected!")
+            else:
 
-            stop()
-            sleep(0.2)
+                print(
+                    f"Obstacle detected at "
+                    f"{distance_cm:.1f} cm"
+                )
 
-            # Move backward
-            print("Reversing...")
-            backward()
-            sleep(REVERSE_TIME)
+                # Stop first
+                stop()
 
-            stop()
-            sleep(0.2)
+                time.sleep(0.1)
 
-            # Turn
-            print("Turning...")
-            turn_right()
-            sleep(TURN_TIME)
+                # Reverse
+                backward()
 
-            stop()
-            sleep(0.2)
+                time.sleep(REVERSE_TIME)
 
-        sleep(0.05)
+                # Stop before turning
+                stop()
+
+                time.sleep(0.1)
+
+                # Turn
+                right()
+
+                time.sleep(TURN_TIME)
+
+                # Stop after turning
+                stop()
+
+            time.sleep(CHECK_INTERVAL)
+
+    except KeyboardInterrupt:
+
+        print("\nAutonomous rover stopped.")
+
+    finally:
+
+        stop()
+        close_ultrasonic()
+
+        print("Motors stopped.")
+        print("Ultrasonic sensor released.")
 
 
-# =========================
-# STOP ON CTRL+C
-# =========================
-
-except KeyboardInterrupt:
-
-    print("\nStopping rover...")
-
-    stop()
+if __name__ == "__main__":
+    run_autonomous_rover()
