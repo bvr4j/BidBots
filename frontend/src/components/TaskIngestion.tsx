@@ -1,6 +1,24 @@
 import React, { useState } from 'react';
 import { ArrowLeft, X, Save, Send, Loader2 } from 'lucide-react';
 
+const PICKUP_LOCATIONS: Record<string, { x: number, y: number }> = {
+    "RACK A1": { x: 150.0, y: 150.0 },
+    "RACK A2": { x: 150.0, y: 280.0 },
+    "RACK A3": { x: 150.0, y: 410.0 },
+    "RACK A4": { x: 150.0, y: 540.0 },
+    "RACK B1": { x: 650.0, y: 150.0 },
+    "RACK B2": { x: 650.0, y: 280.0 },
+    "RACK B3": { x: 650.0, y: 410.0 },
+    "RACK B4": { x: 650.0, y: 540.0 },
+};
+
+const DROPOFF_LOCATIONS: Record<string, { x: number, y: number }> = {
+    "DOCK N1": { x: 300.0, y: 100.0 },
+    "DOCK N2": { x: 500.0, y: 100.0 },
+    "DOCK S1": { x: 300.0, y: 650.0 },
+    "DOCK S2": { x: 500.0, y: 650.0 },
+};
+
 export interface TaskFormData {
     palletId: string;
     priority: string;
@@ -25,15 +43,15 @@ export function TaskIngestion({
 }: TaskIngestionProps) {
     const [formData, setFormData] = useState<TaskFormData>({
         palletId: '',
-        priority: 'High (Express Dock)',
+        priority: '1',
         description: '',
-        source: '',
-        destination: '',
+        source: 'RACK A1',
+        destination: 'DOCK N1',
         weight: 0
     });
 
     // New state to handle the loading animation during the API call
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
     const percentage = (formData.weight / maxCapacity) * 100;
@@ -48,7 +66,7 @@ export function TaskIngestion({
 
     // --- THE REAL API CONNECTION ---
     const handleBroadcast = async () => {
-        setIsSubmitting(true);
+        setIsLoading(true);
         setSubmitStatus('idle');
 
         try {
@@ -63,15 +81,15 @@ export function TaskIngestion({
                 body: JSON.stringify([{
                     task_id: formData.palletId || "C-112",
                     tracking_number: "TRK-" + Math.floor(Math.random() * 10000),
-                    priority: formData.priority || "High",
+                    priority_tier: parseInt(formData.priority) || 1,
                     description: formData.description || "Autonomous Transport",
-                    origin: formData.source || "Zone A",
-                    destination: formData.destination || "Zone B",
-                    weight_kg: formData.weight > 0 ? formData.weight : 450, // Renamed to match backend
-                    pickup_x: 12.5,
-                    pickup_y: 34.0,
-                    dropoff_x: 88.2,
-                    dropoff_y: 15.7
+                    origin: formData.source || "RACK A1",
+                    destination: formData.destination || "DOCK N1",
+                    weight_kg: parseFloat(String(formData.weight)) > 0 ? parseFloat(String(formData.weight)) : 450.0,
+                    pickup_x: parseFloat(String(PICKUP_LOCATIONS[formData.source]?.x || 150.0)),
+                    pickup_y: parseFloat(String(PICKUP_LOCATIONS[formData.source]?.y || 150.0)),
+                    dropoff_x: parseFloat(String(DROPOFF_LOCATIONS[formData.destination]?.x || 300.0)),
+                    dropoff_y: parseFloat(String(DROPOFF_LOCATIONS[formData.destination]?.y || 100.0))
                 }]),
             });
 
@@ -94,7 +112,7 @@ export function TaskIngestion({
             console.error("API Error:", error);
             setSubmitStatus('error');
         } finally {
-            setIsSubmitting(false);
+            setIsLoading(false);
         }
     };
 
@@ -158,9 +176,9 @@ export function TaskIngestion({
                                 onChange={handleChange}
                                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium appearance-none"
                             >
-                                <option>High (Express Dock)</option>
-                                <option>Normal (Standard Processing)</option>
-                                <option>Low (Background Sort)</option>
+                                <option value="1">High (Express Dock)</option>
+                                <option value="2">Normal (Standard Processing)</option>
+                                <option value="3">Low (Background Sort)</option>
                             </select>
                         </div>
                     </div>
@@ -186,27 +204,31 @@ export function TaskIngestion({
                             <label className="block text-[11px] font-bold text-zinc-500 tracking-wider mb-2">
                                 SOURCE LOCATION
                             </label>
-                            <input
-                                type="text"
+                            <select
                                 name="source"
                                 value={formData.source}
                                 onChange={handleChange}
-                                placeholder="e.g. Zone A, Dock 02"
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium placeholder:text-zinc-700"
-                            />
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium appearance-none"
+                            >
+                                {Object.keys(PICKUP_LOCATIONS).map(loc => (
+                                    <option key={loc} value={loc}>{loc}</option>
+                                ))}
+                            </select>
                         </div>
                         <div>
                             <label className="block text-[11px] font-bold text-zinc-500 tracking-wider mb-2">
                                 DESTINATION TARGET
                             </label>
-                            <input
-                                type="text"
+                            <select
                                 name="destination"
                                 value={formData.destination}
                                 onChange={handleChange}
-                                placeholder="e.g. Zone B, Aisle A-02"
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium placeholder:text-zinc-700"
-                            />
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium appearance-none"
+                            >
+                                {Object.keys(DROPOFF_LOCATIONS).map(loc => (
+                                    <option key={loc} value={loc}>{loc}</option>
+                                ))}
+                            </select>
                         </div>
                     </div>
 
@@ -234,7 +256,7 @@ export function TaskIngestion({
                             min="0"
                             max={maxCapacity}
                             value={formData.weight}
-                            onChange={handleChange}
+                            onChange={(e) => setFormData(prev => ({ ...prev, weight: parseFloat(e.target.value) }))}
                             className="w-full absolute opacity-0 cursor-pointer -mt-3 h-6"
                         />
                     </div>
@@ -246,7 +268,7 @@ export function TaskIngestion({
                     <div className="flex items-center gap-4 w-full sm:w-auto">
                         <button
                             onClick={handleDraft}
-                            disabled={isSubmitting}
+                            disabled={isLoading}
                             className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-zinc-300 text-sm font-bold transition-colors disabled:opacity-50"
                         >
                             <Save size={18} />
@@ -258,10 +280,10 @@ export function TaskIngestion({
 
                     <button
                         onClick={handleBroadcast}
-                        disabled={isSubmitting}
+                        disabled={isLoading}
                         className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 text-sm font-bold transition-colors shadow-lg shadow-blue-900/20 disabled:opacity-70 disabled:cursor-wait"
                     >
-                        {isSubmitting ? (
+                        {isLoading ? (
                             <>
                                 Broadcasting...
                                 <Loader2 size={18} className="animate-spin" />

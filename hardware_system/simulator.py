@@ -16,34 +16,34 @@ WAREHOUSE_ID = "8cee5e2b-17b8-4e63-ab7e-3a277a5a16f3"
 pygame.init()
 WIDTH, HEIGHT = 1100, 750 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("BidBots AMR - Strict Kinematics & Light Theme")
+pygame.display.set_caption("BidBots AMR - Simulator")
 clock = pygame.time.Clock()
 
 # ==========================================
-# TYPOGRAPHY & LIGHT THEME COLOR SPACE
+# TYPOGRAPHY & DARK THEME COLOR SPACE
 # ==========================================
 pygame.font.init()
 font_xs = pygame.font.SysFont("Consolas", 10, bold=True)
 font_sm = pygame.font.SysFont("Consolas", 11, bold=True)
 font_lg = pygame.font.SysFont("Consolas", 14, bold=True)
-font_xl = pygame.font.SysFont("Consolas", 18, bold=True)
+font_xl = pygame.font.SysFont("Consolas", 22, bold=True)
 font_chassis = pygame.font.SysFont("Consolas", 16, bold=True) 
 
-# High-contrast, modern UI palette
-BG_COLOR = (248, 250, 252)       # Luminous slate background
-GRID_COLOR = (226, 232, 240)     # Subtle structural grid
-PANEL_COLOR = (255, 255, 255)    # White HUD backdrop
-TEXT_COLOR = (15, 23, 42)        # Navy data formatting
-MUTED_TEXT = (100, 116, 139)     # Secondary slate text
-HIGHLIGHT_TEXT = (59, 130, 246)  # Primary blue accents
+# High-contrast, modern DARK UI palette
+BG_COLOR = (15, 23, 42)          # Deep slate background
+GRID_COLOR = (30, 41, 59)        # Subtle structural grid
+PANEL_COLOR = (22, 32, 50)       # Dark HUD backdrop
+TEXT_COLOR = (241, 245, 249)     # White/light gray data formatting
+MUTED_TEXT = (148, 163, 184)     # Secondary slate text
+HIGHLIGHT_TEXT = (56, 189, 248)  # Primary neon blue accents
 
 # Semantic Logistics Palette
 ROBOT_COLOR = (37, 99, 235)      # Deep Blue Chassis
 LIDAR_COLOR = (255, 255, 255)    # White sensor indicator
-PICKUP_COLOR = (217, 119, 6)     # Amber storage racks
-DROPOFF_COLOR = (5, 150, 105)    # Emerald dispatch docks
-CHARGE_COLOR = (219, 39, 119)    # Pink charging infrastructure
-PATH_COLOR = (148, 163, 184)     # Singular intent vector line
+PICKUP_COLOR = (245, 158, 11)    # Amber storage racks
+DROPOFF_COLOR = (16, 185, 129)   # Emerald dispatch docks
+CHARGE_COLOR = (236, 72, 153)    # Pink charging infrastructure
+PATH_COLOR = (71, 85, 105)       # Singular intent vector line
 
 # ==========================================
 # WAREHOUSE INFRASTRUCTURE ZONES
@@ -98,7 +98,7 @@ def draw_hazard_stripes(surface, rect, color1, color2):
                          (rect.left + i, rect.bottom), 
                          (rect.left + i + rect.height, rect.top), 4)
     surface.set_clip(None)
-    pygame.draw.rect(surface, (148, 163, 184), rect, 2) 
+    pygame.draw.rect(surface, PATH_COLOR, rect, 2) 
 
 # ==========================================
 # AGENT KINEMATICS & STATE MACHINE
@@ -121,9 +121,8 @@ class Robot:
 
     def apply_kinematic_separation(self, all_bots):
         """
-        Executes strict position-based dynamics (PBD).
-        Identifies spatial overlap via Euclidean distance and immediately 
-        applies symmetric translation vectors to restore boundary constraints.
+        Executes strict position-based dynamics with tangential side-stepping 
+        to break head-on deadlocks.
         """
         padding = 5 
         min_dist = (self.radius * 2) + padding
@@ -137,15 +136,19 @@ class Robot:
                 if 0 < dist < min_dist:
                     overlap = min_dist - dist
                     
-                    # Normalize the collision vector
+                    # Normal vector (direct push-back)
                     nx = dx / dist
                     ny = dy / dist
                     
-                    # Distribute correction equally (Reciprocal Response)
-                    self.x += nx * (overlap / 2)
-                    self.y += ny * (overlap / 2)
-                    other.x -= nx * (overlap / 2)
-                    other.y -= ny * (overlap / 2)
+                    # Tangent vector (orthogonal side-step)
+                    tx = -ny
+                    ty = nx
+                    
+                    # Combine outward push (60%) with a side-step (40%)
+                    self.x += (nx * 0.6 + tx * 0.4) * (overlap / 2)
+                    self.y += (ny * 0.6 + ty * 0.4) * (overlap / 2)
+                    other.x -= (nx * 0.6 + tx * 0.4) * (overlap / 2)
+                    other.y -= (ny * 0.6 + ty * 0.4) * (overlap / 2)
 
     def move(self, all_bots):
         # 1. Processing Loading/Unloading/Charging Delays
@@ -163,7 +166,6 @@ class Robot:
                     self.target = random.choice(avail) if avail else random.choice(DROPOFF_ZONES)
                     self.state = "TO_DROPOFF"
                 elif self.state == "TO_DROPOFF":
-                    self.battery -= random.randint(5, 10) 
                     self.target = None
                     self.state = "IDLE"
                     self.task_type = "None"
@@ -191,7 +193,7 @@ class Robot:
         # 3. Apply Hard Constraints prior to vector progression
         self.apply_kinematic_separation(all_bots)
 
-        # 4. Standard Navigational Vector Math
+       # 4. Standard Navigational Vector Math
         dx = self.target["x"] - self.x
         dy = self.target["y"] - self.y
         dist = math.hypot(dx, dy)
@@ -200,20 +202,23 @@ class Robot:
         if dist > 5:
             self.x += self.speed * (dx / dist)
             self.y += self.speed * (dy / dist)
+            
+            # Differential battery drain based on active task
+            drain_rate = 0.06 if self.task_type == "Heavy Task" else 0.02
+            self.battery -= drain_rate
+            if self.battery < 0: 
+                self.battery = 0
         else:
             if self.state in ["TO_PICKUP", "TO_DROPOFF"]:
-                self.pause_timer = 60  
-            elif self.state == "TO_CHARGE":
-                self.pause_timer = 180 
-                self.state = "CHARGING"
+                self.pause_timer = 60
 
     def draw(self, surface):
         # 1. Pathcasting: Single distinct intent vector
         if self.target is not None:
             pygame.draw.line(surface, PATH_COLOR, (self.x, self.y), (self.target["x"], self.target["y"]), 2)
             
-        # 2. Geometric Rendering (Shadow and Chassis)
-        pygame.draw.circle(surface, (203, 213, 225), (int(self.x) + 3, int(self.y) + 3), self.radius) 
+        # 2. Geometric Rendering (Dark Shadow and Chassis)
+        pygame.draw.circle(surface, (10, 15, 25), (int(self.x) + 3, int(self.y) + 3), self.radius) 
         pygame.draw.circle(surface, ROBOT_COLOR, (int(self.x), int(self.y)), self.radius)
         
         # 3. Dynamic Bounding Box Centering for Alphanumeric ID
@@ -256,7 +261,7 @@ while running:
     # Render Infrastructure: Storage Racks
     for zone in PICKUP_ZONES:
         rect = pygame.Rect(zone["x"] - 25, zone["y"] - 25, 50, 50)
-        pygame.draw.rect(screen, (254, 243, 199), rect) 
+        pygame.draw.rect(screen, (69, 45, 10), rect) # Dark amber base
         pygame.draw.rect(screen, PICKUP_COLOR, rect, 2, border_radius=3)
         pygame.draw.line(screen, PICKUP_COLOR, (rect.left, rect.centery), (rect.right, rect.centery), 1)
         text = font_sm.render(zone["name"], True, TEXT_COLOR)
@@ -265,14 +270,14 @@ while running:
     # Render Infrastructure: Dispatch Docks
     for dock in DROPOFF_ZONES:
         rect = pygame.Rect(dock["x"] - 40, dock["y"] - 25, 80, 50)
-        draw_hazard_stripes(screen, rect, (209, 250, 229), DROPOFF_COLOR)
+        draw_hazard_stripes(screen, rect, (6, 78, 59), DROPOFF_COLOR) # Dark emerald base
         dock_text = font_sm.render(dock["name"], True, TEXT_COLOR)
         screen.blit(dock_text, (dock["x"] - 25, dock["y"] - 40))
 
     # Render Infrastructure: Charging Pads
     for zone in CHARGING_ZONES:
         rect = pygame.Rect(zone["x"] - 20, zone["y"] - 20, 40, 40)
-        pygame.draw.rect(screen, (253, 232, 243), rect, border_radius=20) 
+        pygame.draw.rect(screen, (80, 20, 50), rect, border_radius=20) # Dark pink base
         pygame.draw.rect(screen, CHARGE_COLOR, rect, 2, border_radius=20)
         pygame.draw.circle(screen, CHARGE_COLOR, (zone["x"], zone["y"]), 5)
 
@@ -285,12 +290,15 @@ while running:
     # HEADS-UP DISPLAY (HUD) METRICS PANEL
     # ==========================================
     pygame.draw.rect(screen, PANEL_COLOR, (800, 0, 300, HEIGHT))
-    pygame.draw.line(screen, (203, 213, 225), (800, 0), (800, HEIGHT), 2)
+    pygame.draw.line(screen, GRID_COLOR, (800, 0), (800, HEIGHT), 2)
     
-    title = font_xl.render("AMR SWARM METRICS", True, TEXT_COLOR)
+    # Project Branding
+    title = font_xl.render("BidBots SWARM", True, HIGHLIGHT_TEXT)
     screen.blit(title, (820, 20))
+    subtitle = font_sm.render("AMR MESH OS v1.0", True, MUTED_TEXT)
+    screen.blit(subtitle, (820, 45))
     
-    y_offset = 70
+    y_offset = 90
     for bot in bots:
         b_color = (34, 197, 94) if bot.battery > 30 else (239, 68, 68)
         
@@ -302,7 +310,7 @@ while running:
         screen.blit(font_sm.render(status_msg, True, MUTED_TEXT), (820, y_offset + 20))
         
         # Telemetry Battery Indicator
-        pygame.draw.rect(screen, (226, 232, 240), (820, y_offset + 40, 240, 10))
+        pygame.draw.rect(screen, (51, 65, 85), (820, y_offset + 40, 240, 10)) # Dark slate empty bar
         pygame.draw.rect(screen, b_color, (820, y_offset + 40, 240 * (bot.battery/100), 10))
         screen.blit(font_xs.render(f"{bot.battery}%", True, TEXT_COLOR), (1070, y_offset + 40))
         
