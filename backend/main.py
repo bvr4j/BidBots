@@ -604,7 +604,7 @@ async def load_complete(payload: TaskLoadCompletePayload):
             detail=f"Task {payload.task_id} is assigned to robot '{assigned_robot}', not '{payload.robot_id}'.",
         )
 
-    # Conditional update: only proceed if status is still 'assigned'
+    # Conditional update: only proceed if status is still 'assigned' AND still assigned to this robot
     loaded_at = datetime.now(timezone.utc).isoformat()
     update_payload = {
         "status": "in_transit",
@@ -617,6 +617,7 @@ async def load_complete(payload: TaskLoadCompletePayload):
             .update(update_payload)
             .eq("task_id", str(payload.task_id))
             .eq("status", "assigned")
+            .eq("assigned_robot_id", payload.robot_id)
             .execute()
         )
     except Exception as exc:
@@ -699,7 +700,7 @@ async def unload_complete(payload: TaskUnloadCompletePayload):
             detail=f"Task {payload.task_id} is assigned to robot '{assigned_robot}', not '{payload.robot_id}'.",
         )
 
-    # Conditional update: only proceed if status is still 'in_transit'
+    # Conditional update: only proceed if status is still 'in_transit' AND still assigned to this robot
     completed_at = datetime.now(timezone.utc).isoformat()
     update_payload = {
         "status": "completed",
@@ -712,6 +713,7 @@ async def unload_complete(payload: TaskUnloadCompletePayload):
             .update(update_payload)
             .eq("task_id", str(payload.task_id))
             .eq("status", "in_transit")
+            .eq("assigned_robot_id", payload.robot_id)
             .execute()
         )
     except Exception as exc:
