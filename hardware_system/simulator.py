@@ -8,7 +8,7 @@ import random
 # CLOUD CONFIGURATION & TELEMETRY
 # ==========================================
 API_URL = "https://bidbots.onrender.com/telemetry"
-WAREHOUSE_ID = "YOUR-WAREHOUSE-UUID-HERE" 
+WAREHOUSE_ID = "8cee5e2b-17b8-4e63-ab7e-3a277a5a16f3" 
 
 # ==========================================
 # PYGAME ENGINE INITIALIZATION
