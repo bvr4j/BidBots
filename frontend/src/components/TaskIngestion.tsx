@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowLeft, X, Save, Send, Loader2 } from 'lucide-react';
 
-const PICKUP_LOCATIONS: Record<string, { x: number, y: number }> = {
+const TEST_WAREHOUSE_ID = "123e4567-e89b-12d3-a456-426614174000";
+
+const PICKUP_ZONES: Record<string, { x: number, y: number }> = {
     "RACK A1": { x: 150.0, y: 150.0 },
     "RACK A2": { x: 150.0, y: 280.0 },
     "RACK A3": { x: 150.0, y: 410.0 },
@@ -12,7 +14,7 @@ const PICKUP_LOCATIONS: Record<string, { x: number, y: number }> = {
     "RACK B4": { x: 650.0, y: 540.0 },
 };
 
-const DROPOFF_LOCATIONS: Record<string, { x: number, y: number }> = {
+const DROPOFF_ZONES: Record<string, { x: number, y: number }> = {
     "DOCK N1": { x: 300.0, y: 100.0 },
     "DOCK N2": { x: 500.0, y: 100.0 },
     "DOCK S1": { x: 300.0, y: 650.0 },
@@ -79,17 +81,15 @@ export function TaskIngestion({
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify([{
-                    task_id: formData.palletId || "C-112",
+                    warehouse_id: TEST_WAREHOUSE_ID,
+                    package_id: formData.palletId || "C-112",
                     tracking_number: "TRK-" + Math.floor(Math.random() * 10000),
-                    priority_tier: parseInt(formData.priority) || 1,
-                    description: formData.description || "Autonomous Transport",
-                    origin: formData.source || "RACK A1",
-                    destination: formData.destination || "DOCK N1",
                     weight_kg: parseFloat(String(formData.weight)) > 0 ? parseFloat(String(formData.weight)) : 450.0,
-                    pickup_x: parseFloat(String(PICKUP_LOCATIONS[formData.source]?.x || 150.0)),
-                    pickup_y: parseFloat(String(PICKUP_LOCATIONS[formData.source]?.y || 150.0)),
-                    dropoff_x: parseFloat(String(DROPOFF_LOCATIONS[formData.destination]?.x || 300.0)),
-                    dropoff_y: parseFloat(String(DROPOFF_LOCATIONS[formData.destination]?.y || 100.0))
+                    priority_level: parseInt(formData.priority) || 1,
+                    pickup_x: parseFloat(String(PICKUP_ZONES[formData.source]?.x || 150.0)),
+                    pickup_y: parseFloat(String(PICKUP_ZONES[formData.source]?.y || 150.0)),
+                    dropoff_x: parseFloat(String(DROPOFF_ZONES[formData.destination]?.x || 300.0)),
+                    dropoff_y: parseFloat(String(DROPOFF_ZONES[formData.destination]?.y || 100.0))
                 }]),
             });
 
@@ -210,7 +210,7 @@ export function TaskIngestion({
                                 onChange={handleChange}
                                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium appearance-none"
                             >
-                                {Object.keys(PICKUP_LOCATIONS).map(loc => (
+                                {Object.keys(PICKUP_ZONES).map(loc => (
                                     <option key={loc} value={loc}>{loc}</option>
                                 ))}
                             </select>
@@ -225,7 +225,7 @@ export function TaskIngestion({
                                 onChange={handleChange}
                                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors font-medium appearance-none"
                             >
-                                {Object.keys(DROPOFF_LOCATIONS).map(loc => (
+                                {Object.keys(DROPOFF_ZONES).map(loc => (
                                     <option key={loc} value={loc}>{loc}</option>
                                 ))}
                             </select>
@@ -238,9 +238,19 @@ export function TaskIngestion({
                             <label className="block text-[11px] font-bold text-zinc-500 tracking-wider">
                                 PAYLOAD WEIGHT (KG)
                             </label>
-                            <div className="text-right">
-                                <span className="text-lg font-bold text-amber-500">{formData.weight} kg</span>
-                                <span className="text-zinc-500 text-xs ml-2">Capacity Rating: {maxCapacity.toLocaleString()} kg Max</span>
+                            <div className="flex items-center gap-3">
+                                <input
+                                    type="number"
+                                    name="weight_number"
+                                    min="0"
+                                    max={maxCapacity}
+                                    value={formData.weight}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, weight: parseFloat(e.target.value) || 0 }))}
+                                    className="w-24 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1 text-right text-lg font-bold text-amber-500 focus:outline-none focus:border-zinc-600 transition-colors"
+                                />
+                                <div className="text-right">
+                                    <span className="text-zinc-500 text-xs">Capacity Rating: {maxCapacity.toLocaleString()} kg Max</span>
+                                </div>
                             </div>
                         </div>
 
@@ -256,7 +266,7 @@ export function TaskIngestion({
                             min="0"
                             max={maxCapacity}
                             value={formData.weight}
-                            onChange={(e) => setFormData(prev => ({ ...prev, weight: parseFloat(e.target.value) }))}
+                            onChange={(e) => setFormData(prev => ({ ...prev, weight: parseFloat(e.target.value) || 0 }))}
                             className="w-full absolute opacity-0 cursor-pointer -mt-3 h-6"
                         />
                     </div>
