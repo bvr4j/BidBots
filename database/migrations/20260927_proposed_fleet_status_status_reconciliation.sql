@@ -1,0 +1,70 @@
+-- PROPOSED, REVIEW-ONLY DATABASE RECONCILIATION
+--
+-- This file is documentation/reproducibility only. It has not been executed.
+-- Do not execute the mutating statement below until a database owner verifies:
+--   1. the live definition of fleet_status_status_check;
+--   2. all existing fleet_status.status values;
+--   3. that the intended application contract below is approved.
+--
+-- Incident evidence:
+--   Render rejected fleet_status.status = 'moving' under the live constraint
+--   fleet_status_status_check. The repository intentionally emits 'moving'.
+--   The complete live constraint definition and allowed-value list were not
+--   available through the repository or the exposed Supabase REST metadata.
+--
+-- Intended fleet_status.status values from the repository contract:
+--   'idle', 'moving', 'auctioning', 'dead', 'maintenance', 'offline'
+--
+-- 'offline' is included because backend/watchdog.py writes it when a stale
+-- robot is marked offline. The other five values come from RobotStatus in
+-- backend/schemas.py after telemetry_processor.py lowercases them.
+--
+-- These are robot states. They must not be mixed with tasks.status values:
+--   'pending', 'assigned', 'in_transit', 'completed'
+--
+-- Read-only verification for a direct PostgreSQL/Supabase SQL session:
+--
+-- SELECT c.conname,
+--        pg_get_constraintdef(c.oid) AS constraint_definition
+-- FROM pg_constraint AS c
+-- JOIN pg_class AS t ON t.oid = c.conrelid
+-- JOIN pg_namespace AS n ON n.oid = t.relnamespace
+-- WHERE n.nspname = 'public'
+--   AND t.relname = 'fleet_status'
+--   AND c.conname = 'fleet_status_status_check';
+--
+-- SELECT status, count(*)
+-- FROM public.fleet_status
+-- GROUP BY status
+-- ORDER BY status;
+--
+-- SELECT column_name, data_type, udt_name, is_nullable, column_default
+-- FROM information_schema.columns
+-- WHERE table_schema = 'public'
+--   AND table_name = 'fleet_status'
+-- ORDER BY ordinal_position;
+--
+-- Proposed correction, for owner review only. This intentionally remains
+-- commented out because the existing constraint definition is unknown. It
+-- replaces only the named check constraint and leaves table columns, keys,
+-- defaults, and foreign keys unchanged. The owner must first confirm that no
+-- existing values fall outside the approved list and that this exact SQL is
+-- compatible with the live schema.
+--
+-- ALTER TABLE public.fleet_status
+--     DROP CONSTRAINT fleet_status_status_check;
+--
+-- ALTER TABLE public.fleet_status
+--     ADD CONSTRAINT fleet_status_status_check
+--     CHECK (status IN (
+--         'idle',
+--         'moving',
+--         'auctioning',
+--         'dead',
+--         'maintenance',
+--         'offline'
+--     ));
+--
+-- No CREATE TABLE statement is included: the repository does not prove the
+-- complete live table definition, and this proposal must not recreate or
+-- overwrite an existing table.
